@@ -36,13 +36,12 @@
 - **One shared PS5, from anywhere.** Sign in with your own login provider
   (OIDC) — only people in your group get in. The page shows whether the console
   is free, who holds it, and when the claim ends.
-- **Solo in the browser.** Tap **Claim PS5**: Playlink wakes the console, signs
-  your profile in, checks the PS5Upload helper and starts a 1080p60 Remote Play
-  stream. On a phone the same page is the controller — **Connect to PS5** opens
-  the pad, or copy the link to another device.
-- **Play together.** Tap **Play together** and send the private invite link: a
-  friend joins as Player 2–4 while the host keeps the TV's controller on P1.
-  Party rooms have no time cap and stay open until ended.
+- **Solo in the browser.** Playlink wakes the console, signs your profile in,
+  checks the PS5Upload helper and starts a 1080p60 Remote Play stream. On a
+  phone the same page is the controller — **Connect to PS5** opens the pad, or
+  copy the link to another device.
+- **Play together** and send the private invite link: a friend joins as
+  Player 2–4 while the host keeps the TV's controller on P1.
 - **Wakes and rests the console.** A slow boot out of deep rest is waited out
   and the sign-in retried. When the session ends, Playlink sends the console to
   standby ~15 s after the stream stops, unless the owner has marked
