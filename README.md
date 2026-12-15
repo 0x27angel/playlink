@@ -57,6 +57,10 @@
   reach it get a "Turn on Tailscale to play" card (with a per-tab Continue
   anyway escape); devices on the home LAN/tailnet or the deployment's own
   egress address skip the check.
+- **Installable as an app (PWA).** Playlink is a progressive web app: tap
+  **Install** on the page (or **How to install** for the steps) to add it to your
+  home screen or desktop — full-screen play, faster launch, one tap from your
+  home screen, no app store involved. On iPhone it opens without Safari's bars.
 - **Small container.** Python 3.12 alpine, non-root, read-only rootfs, one
   SQLite file; host networking behind your HTTPS reverse proxy.
 
