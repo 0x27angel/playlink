@@ -2,12 +2,17 @@
 
 [![CI](https://github.com/antonangel/playlink/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/antonangel/playlink/actions/workflows/ci.yml)
 
-Playlink is a small self-hosted control plane for a jailbroken PS5 running the
-[PS5Upload](https://github.com/phantomptr/ps5upload) engine. Approved members of
-your OIDC group can see whether the console is free, claim a 1080p60 Remote Play
-session, and invite a friend with a private guest link. Playlink wakes the
-console, checks the PS5Upload helper, opens a play room, lets the guest in, and
-closes the room plus puts the console into standby when the session ends.
+Playlink is a small self-hosted web app that lets you and your friends play on
+one PS5 from anywhere.
+
+Sign in, see whether the console is free, and start a 1080p60 Remote Play
+session in your browser — or share a private link so a friend joins as
+Player 2–4. Playlink wakes the console, opens the play room, and puts the
+console back into rest mode when the session ends.
+
+Only people in your sign-in group can get in. It needs a jailbroken PS5 running
+the [PS5Upload](https://github.com/phantomptr/ps5upload) engine, which does the
+actual streaming; Playlink is the front door and session manager.
 
 ## How it works
 
