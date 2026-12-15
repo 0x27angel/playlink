@@ -16,8 +16,8 @@ All notable changes to Playlink are documented here. The format follows
   the guest's name prefilled, guest admission, and standby on close.
 - Phone-as-controller pad link for solo claims; co-op seats P2–P4 for party
   claims.
-- Browser notify-me wish (while the tab stays open), optional webhook alerts,
-  optional TURN relay profile in `compose.yaml`.
+- Optional webhook failure alerts and an optional TURN relay profile in
+  `compose.yaml`.
 - Tailscale-off notice: when a TURN relay is configured, the main page,
   `/join/` and `/pad` run a shared WebRTC relay probe (`static/tailnet.js`)
   against it. A definitive "no relay candidate" disables claim/join behind a

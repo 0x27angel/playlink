@@ -209,13 +209,11 @@ h3 { font-size: 16px; letter-spacing: -0.01em; font-weight: 600; }
 .hint b { color: var(--ivory); font-weight: 600; }
 /* Two-line copy separates host and friends with a newline. */
 #claim-hint, #party-hint-friend { white-space: pre-line; }
-/* An empty hint is still a 12px block: it pushes the busy card's notify button
-   down and reads as a gap with no explanation. */
+/* An empty hint is still a 12px block and reads as a gap with no explanation. */
 #status-card #claim-hint:empty { display: none; }
 /* Solo keeps this line empty on purpose: the hint inside the controller block
    already carries the instruction. An empty paragraph is still a 10px block. */
 #session-sub:empty { display: none; }
-#notify-wrap .hint { margin-top: 8px; }
 
 /* ── the player marker ──
    The brand badge is a rounded square with a small pointer above it. At 9px the

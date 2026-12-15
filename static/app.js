@@ -36,9 +36,6 @@ const ui = {
   installDismiss: $('install-dismiss'),
   installSheet: $('install-sheet'),
   installSteps: $('install-steps'),
-  notifyWrap: $('notify-wrap'),
-  notifyBtn: $('notify-btn'),
-  notifyHint: $('notify-hint'),
   partyJoin: $('party-join'),
   partyJoinBtn: $('party-join-btn'),
   tailnetCard: $('tailnet-card'),
@@ -95,117 +92,6 @@ function showError(message) {
 
 function setDot(state) {
   ui.dot.className = 'dot ' + (state || '');
-}
-
-// ── "notify me when it's free" ──
-// The busy card can arm a wish; the page's own /api/state poll settles it. No
-// server work: while this tab lives the poll is the timer, and a closed tab or
-// a sleeping phone is out of reach — which is what the hint text promises.
-const WISH_KEY = 'playlinkFreeWish';
-const NOTIFY_ICON = '/app-icon/icon-192.png';
-
-function readWish() {
-  try {
-    const raw = localStorage.getItem(WISH_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (_) { return null; }
-}
-
-function writeWish(wish) {
-  try {
-    if (wish) localStorage.setItem(WISH_KEY, JSON.stringify(wish));
-    else localStorage.removeItem(WISH_KEY);
-  } catch (_) { /* private mode: the wish just does not survive a reload */ }
-}
-
-function notifySupported() {
-  return typeof Notification !== 'undefined';
-}
-
-function permissionState() {
-  try { return Notification.permission; } catch (_) { return 'denied'; }
-}
-
-function showFreeNotification() {
-  const title = "The PS5 is free";
-  const options = {
-    body: 'The console is free now — open Playlink to claim it.',
-    icon: NOTIFY_ICON,
-    badge: NOTIFY_ICON,
-    // One tag across tabs, so two open app tabs cannot double-tap.
-    tag: 'playlink-free',
-    data: { url: '/' },
-  };
-  // iOS has no Notification constructor: only a service worker can post one
-  // there, so prefer the registration and fall back to the constructor.
-  const fallback = () => {
-    try {
-      const note = new Notification(title, options);
-      note.onclick = () => {
-        try { window.focus(); } catch (_) {}
-        note.close();
-      };
-    } catch (_) { /* permission revoked since the wish was armed */ }
-  };
-  if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) return fallback();
-  navigator.serviceWorker.getRegistration()
-    .then((reg) => (reg ? reg.showNotification(title, options) : Promise.reject(new Error('no worker'))))
-    .catch(fallback);
-}
-
-// Runs on every poll. A wish the visitor satisfies themselves is dropped
-// without a notification; owner_busy and in-use states never fire.
-function settleWish(claim, state) {
-  if (!readWish()) return;
-  if (claim && claim.mine) {
-    writeWish(null);
-    return;
-  }
-  if (claim) return;                        // somebody is still playing
-  if (state === 'free' || state === 'asleep') {
-    writeWish(null);                        // clear first: never fire twice
-    showFreeNotification();
-  }
-}
-
-function renderNotify(data) {
-  if (!ui.notifyWrap) return;
-  const claim = (data && data.claim) || null;
-  const state = ((data && data.console) || {}).state || '';
-  const mine = !!(claim && claim.mine);
-  const claimable = !claim && (state === 'free' || state === 'asleep');
-  // The owner marked the console busy themselves: telling them it is busy back
-  // is the same noise as the owner card they already get.
-  const ownMarker = !!(data && data.me && data.me.owner && data.owner_busy);
-  const show = notifySupported() && !mine && !claimable && !ownMarker;
-  ui.notifyWrap.hidden = !show;
-  if (!show) return;
-  const wish = readWish();
-  const blocked = permissionState() === 'denied';
-  ui.notifyBtn.textContent = wish
-    ? 'Notifications on — tap to turn off'
-    : "Notify me when it's free";
-  ui.notifyHint.hidden = !wish && !blocked;
-  ui.notifyHint.textContent = blocked
-    ? 'This browser is blocking notifications for Playlink. Allow them in the site settings, then reload.'
-    : wish
-      ? "We'll tap you the moment the console is free. Keep this tab open — a closed tab cannot reach you."
-      : '';
-}
-
-async function toggleWish() {
-  if (readWish()) {
-    writeWish(null);
-    renderNotify(current);
-    return;
-  }
-  // The prompt is only ever raised from this tap, never on page load.
-  let permission = permissionState();
-  if (permission === 'default') {
-    try { permission = await Notification.requestPermission(); } catch (_) { permission = 'denied'; }
-  }
-  if (permission === 'granted') writeWish({ at: Date.now() });
-  renderNotify(current);
 }
 
 // ── Tailscale-off notice ──
@@ -305,10 +191,6 @@ function render(data) {
   const console = data.console || {};
   const mine = !!(claim && claim.mine);
   const owner = !!(data.me && data.me.owner);
-
-  // Settle an armed "notify me" wish before painting: the first poll that sees
-  // the console free again is the notification.
-  settleWish(claim, console.state);
 
   ui.userName.textContent = (data.me && data.me.name) || 'Player';
   // While your own session runs, "mark it busy" is advice against yourself.
@@ -431,7 +313,6 @@ function render(data) {
     showError('');
   }
 
-  renderNotify(data);
   renderTailnet();
   if (ui.partyJoinBtn) ui.partyJoinBtn.disabled = tailnetGate();
 }
@@ -521,7 +402,6 @@ if (ui.partyBtn) ui.partyBtn.addEventListener('click', () => claim('party'));
 ui.releaseBtn.addEventListener('click', release);
 ui.busyBtn.addEventListener('click', toggleBusy);
 ui.logout.addEventListener('click', logout);
-if (ui.notifyBtn) ui.notifyBtn.addEventListener('click', toggleWish);
 if (ui.tailnetCheck) ui.tailnetCheck.addEventListener('click', () => { checkTailnet(); });
 if (ui.tailnetContinue) ui.tailnetContinue.addEventListener('click', () => {
   if (window.PlaylinkTailnet && window.PlaylinkTailnet.setContinued) window.PlaylinkTailnet.setContinued();
