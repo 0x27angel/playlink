@@ -1,8 +1,7 @@
 # Behaviour
 
 What Playlink does between **Claim PS5** and **End session**: the
-claim state machine, party rooms, the busy-page notify wish, and the `/ws`
-relay.
+claim state machine, party rooms and the `/ws` relay.
 
 ## Session lifecycle
 
@@ -40,18 +39,7 @@ and the server refuses that call with **`409 you_are_host`** (skipped under
 **Copy friend link** for somebody who is not at a screen. With no free pad the
 card says so instead of offering an action that cannot work.
 
-## Busy page: notify me when it's free
-
-While someone else holds the console the status card offers **Notify me when
-it's free**. The tap is the only thing that asks for notification permission;
-the wish is then kept in `localStorage` and settled by the page's own
-`/api/state` poll — the first poll that sees no claim and a `free`/`asleep`
-console posts a local notification and clears the wish. It never fires for a
-session the visitor started themselves, and never while the owner has marked the
-console busy. The tab or installed PWA has to stay open: there is no push
-subscription, so a closed tab or a sleeping phone is out of reach.
-
-### Why `/ws`
+## Why `/ws`
 
 The PS5Upload join page always opens its hub socket at `/ws`. Playlink serves
 `/ws` on its own origin and relays it to the local engine's join signal instead
@@ -64,8 +52,6 @@ has a Tailscale host candidate. The room invite still gates entry. The separate
 - One console per Playlink instance; host networking is required.
 - Solo claims cap at 3 hours. Play Together rooms have no cap but only 3 guest
   seats (the PS5 tops out at four players including the host).
-- The notify-me wish only works while the page/PWA is open — there is no push
-  service.
 - Guests behind strict NAT/LTE need a TURN relay (`PLAYLINK_TURN_*`) or
   Tailscale for video.
 - The join page and play-room protocol come from PS5Upload; tested with engine

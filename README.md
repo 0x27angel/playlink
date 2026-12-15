@@ -144,7 +144,7 @@ Room. The guest join page is fetched from the engine (`GET /join`) and served at
 | Doc | What's in it |
 |---|---|
 | [Configuration](docs/CONFIGURATION.md) | Every environment variable and its default |
-| [Behaviour](docs/BEHAVIOUR.md) | Session lifecycle, party rooms, busy page, `/ws`, limitations |
+| [Behaviour](docs/BEHAVIOUR.md) | Session lifecycle, party rooms, `/ws`, limitations |
 | [Security](SECURITY.md) | Security model, exposure rules, reporting a vulnerability |
 | [Verification](docs/VERIFICATION.md) | Automated checks and the human checklist |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Common failures and fixes |
