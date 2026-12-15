@@ -18,7 +18,7 @@ python3 tests/integration.py      # uses tests/fake_engine.py on port 19199
 `tests/integration.py` starts its own fake engine and a temporary SQLite DB; no
 PS5, engine, or OIDC provider is needed. Run it before opening a pull request.
 
-To run the app by hand without OIDC, see "Local check" in the README:
+To run the app by hand without OIDC, see "Local check" in [docs/CONFIGURATION.md](docs/CONFIGURATION.md):
 
 ```bash
 DEV_USER=alice PORT=8096 DB_PATH=/tmp/playlink-dev.db \
