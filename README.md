@@ -12,6 +12,10 @@
 </p>
 
 <p align="center">
+  <sub>Not affiliated with or endorsed by Sony Interactive Entertainment Inc. "PlayStation", "PS4" and "PS5" are trademarks of Sony Interactive Entertainment Inc., used for identification only.</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/antonangel/playlink/releases"><img alt="release" src="https://img.shields.io/github/v/release/antonangel/playlink?display_name=tag&sort=semver&color=blue" /></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green" /></a>
   <img alt="platforms" src="https://img.shields.io/badge/platforms-Linux_·_Docker-lightgrey" />
@@ -70,9 +74,9 @@
 
 ## What it doesn't do
 
-- **Stream or wake anything by itself.** It needs a jailbroken PS5 running
-  the PS5Upload helper and the PS5Upload engine on the same host. Playlink is
-  the front door and the claim state machine.
+- **Stream or wake anything by itself.** It needs an already-jailbroken
+  (homebrew-enabled) PS5 running the PS5Upload helper and the PS5Upload engine
+  on the same host. Playlink is the front door and the claim state machine.
 - **Manage users.** No user database, no passwords: sign-in is OIDC only and
   `REQUIRED_GROUP` decides who gets in.
 - **Push notifications.** "Notify me when it's free" only works while the
@@ -96,10 +100,12 @@ publishes `:<version>` and `:latest` (`0.1.0` is the first release).
 
 ### What you need
 
-- **PS5:** a jailbroken console with a loader chain (tested: firmware 13.20, Y2JB
-  + Payload Manager), the **PS5Upload helper** running on the console (TCP
-  :9120; the engine can restore it via `POST /api/pkg/payload-restore`), Remote
-  Play enabled (PIN gate open) and a paired console user profile (`rp_users`).
+- **PS5:** an already-jailbroken (homebrew-enabled) console with a working
+  payload loader (no specific loader is required; tested on firmware 13.20),
+  the **PS5Upload helper** running on the console (TCP :9120; the engine can
+  restore it via `POST /api/pkg/payload-restore`), Remote Play enabled (PIN
+  gate open) and a paired console user profile (`rp_users`). Playlink does not
+  jailbreak or modify the console and ships no exploit code.
 - **Host:** any Linux box with Docker Engine and Compose v2 — Ubuntu, Debian,
   NixOS, a homelab mini PC, or a cloud VPS. Playlink, the **PS5Upload engine**
   (`ghcr.io/phantomptr/ps5upload-engine-webui`, `network_mode: host`) and your
@@ -120,8 +126,9 @@ publishes `:<version>` and `:latest` (`0.1.0` is the first release).
 
 ## Quick start
 
-1. Jailbreak the PS5, keep the loader running and make sure the PS5Upload
-   helper is loaded and Remote Play is enabled with a paired console profile.
+1. On an already-jailbroken PS5 with your loader running, make sure the
+   PS5Upload helper is loaded and Remote Play is enabled with a paired console
+   profile.
 2. Run the PS5Upload engine on the host with host networking (
    `ghcr.io/phantomptr/ps5upload-engine-webui`) and keep it firewalled to LAN /
    Tailscale. It should answer `curl -fsS http://127.0.0.1:19113/join`.
@@ -380,8 +387,8 @@ curl -fsS http://127.0.0.1:8096/join/ -o /dev/null -w '%{http_code}\n'
   Docker Desktop on macOS/Windows is not supported).
 - **Browser:** any modern browser on desktop, phone or tablet; the UI is a PWA
   that can be installed. Phone-as-controller uses the browser's WebRTC.
-- **PS5:** jailbroken console with a loader chain (tested: firmware 13.20, Y2JB
-  + Payload Manager), PS5Upload helper, Remote Play enabled, and a paired
+- **PS5:** an already-jailbroken console with a working loader (tested on
+  firmware 13.20), PS5Upload helper, Remote Play enabled, and a paired
   console profile (`rp_users`).
 - **Engine:** PS5Upload engine 13.1.x (`ghcr.io/phantomptr/ps5upload-engine-webui`).
 - **OIDC:** any provider with discovery, authorization code + PKCE and
@@ -447,19 +454,29 @@ Engine and PS5 questions belong to the upstream
 
 > **Playlink is provided for research, educational, interoperability and
 > homebrew development purposes only.** It is not affiliated with, endorsed
-> by, or connected to Sony Interactive Entertainment Inc. "PlayStation",
-> "PS4" and "PS5" are trademarks of Sony Interactive Entertainment Inc.,
-> used here for identification only.
+> by, sponsored by or connected to Sony Interactive Entertainment Inc.
+> "PlayStation", "PS4" and "PS5" are trademarks of Sony Interactive
+> Entertainment Inc., used here for identification only. Other names
+> (Tailscale, Pocket ID, Docker, Cloudflare, coturn and others) belong to
+> their owners.
 >
 > **Use this software entirely at your own risk.** It is provided "as is",
-> without warranty of any kind, express or implied.
+> without warranty of any kind, express or implied, as stated in the
+> [license](LICENSE).
 
-Playlink drives a jailbroken console through PS5Upload: it can wake the console,
-start Remote Play streams and put it into rest mode. What you run on your
-console and who you invite is your responsibility — share invite links only
-with people you trust, follow the laws where you live, and keep backups of
-anything you care about. No piracy: this tool must not be used to copy,
-distribute or run software you do not lawfully own or are licensed to use.
+Playlink contains no Sony code, keys or assets, and it does not bypass,
+disable or circumvent any technical protection measure. It only talks over
+HTTP to the PS5Upload engine, a separate open-source project you install and
+run yourself, on a console you have already modified — Playlink does not
+jailbreak, modify or unlock any console.
+
+Playlink drives that console through PS5Upload: it can wake it, start Remote
+Play streams and put it into rest mode. What you run on your console and who
+you invite is your responsibility — share invite links only with people you
+trust, follow the laws where you live, keep backups of anything you care
+about, and accept that modifying a console can affect your warranty, account
+or online access. No piracy: this tool must not be used to copy, distribute
+or run software you do not lawfully own or are licensed to use.
 
 ## License
 
