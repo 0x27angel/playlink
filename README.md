@@ -189,9 +189,4 @@ License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## AI disclosure
 
-Playlink is built with AI. AI coding agents wrote the application code, tests,
-scripts, documentation, this README, commit messages and release notes, and
-produced the screenshots and brand assets. A human maintainer directed the
-work, made the product decisions and tested every release on real hardware.
-The code has not had a slow, line-by-line human review — expect rough edges,
-and use the project at your own discretion.
+Playlink is built with AI: AI coding agents wrote the code, tests, scripts, documentation, screenshots and brand assets, with a human maintainer directing the work and testing every release on real hardware. The code has not had a line-by-line human review — expect rough edges and use it at your own discretion.
