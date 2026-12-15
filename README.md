@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  Playlink lets you and your friends play on one PS5 from anywhere: sign in, see whether the console is free, and start a 1080p60 Remote Play session in your browser — or share a private link so a friend joins as Player 2–4. It wakes the console, opens the play room, and puts the console back into rest mode when the session ends.
+  Playlink lets you and your friends play on one PS5 from anywhere: sign in and start a 1080p60 Remote Play session in your browser — or share a private link so a friend joins as Player 2–4. It wakes the console, opens the play room, and puts the console back into rest mode when the session ends.
 </p>
 
 <p align="center">
