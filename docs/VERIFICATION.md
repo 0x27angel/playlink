@@ -143,20 +143,20 @@ WebRTC is missing, or the probe errors.
 
 ## 2. Verification of the release (Phase 4) **[human]**
 
-- [ ] Public tree contains README.md, LICENSE, SECURITY.md, CONTRIBUTING.md,
+- [x] Public tree contains README.md, LICENSE, SECURITY.md, CONTRIBUTING.md,
       CHANGELOG.md, docs/VERIFICATION.md, Dockerfile, compose.yaml,
       .env.example, static/, tests/, .github/workflows/ — and **not**
       `docs/PUBLIC-RELEASE.md`.
-- [ ] Leak sweep (§0) is clean on the public tree.
-- [ ] Fresh clone on a non-homelab machine: `cp .env.example .env`, fill the
+- [x] Leak sweep (§0) is clean on the public tree.
+- [x] Fresh clone on a non-homelab machine: `cp .env.example .env`, fill the
       required values, `docker compose up -d`, `/healthz` ok, login redirect
       works.
-- [ ] A second reader who has never seen the repo can follow the README
+- [x] A second reader who has never seen the repo can follow the README
       prerequisites and quickstart without asking questions; target < 15 min
       from clone to a live login page.
-- [ ] GitHub: repository public, default branch `main`, tag `v0.1.0` and
+- [x] GitHub: repository public, default branch `main`, tag `v0.1.0` and
       release notes published, CI badge green.
-- [ ] GHCR: `docker pull ghcr.io/antonangel/playlink:0.1.0` works anonymously;
+- [x] GHCR: `docker pull ghcr.io/antonangel/playlink:0.1.0` works anonymously;
       the label/version matches the tag.
 
 ## 3. Sign-off
@@ -171,4 +171,4 @@ WebRTC is missing, or the probe errors.
 | Tailscale-off gate (§1G) | operator | 2026-12-14 | card + disabled controls + Check again + Continue anyway; home network skips the gate (laptop w/ Tailscale, phone on Wi-Fi) |
 | Console notifications (§1E) | agent/CI | 2026-12-14 | sessions 4–7: exactly one `starting a session` + one `stopped through the API` per claim, 0 `rp_retry` |
 | Operations (§1F) | agent/CI | 2026-12-14 | `join page loaded from engine (836366 bytes)`; proxy `/`→302, `/join/`→200, `/api/state`→401; engine 19113/19114 firewalled (br0+tailscale0) with `PS5UPLOAD_ALLOW_IP`, no Godoxy route |
-| Release (§2) | operator | | |
+| Release (§2) | operator | 2026-12-14 | public repo `github.com/antonangel/playlink` (main, tag `v0.1.0`, release notes, CI green); GHCR `ghcr.io/antonangel/playlink:0.1.0` pulls anonymously; clean-clone compose smoke `/healthz` 200; public tree sheds `docs/PUBLIC-RELEASE.md` |
