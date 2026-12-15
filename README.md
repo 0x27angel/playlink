@@ -22,9 +22,9 @@
 ---
 
 <p align="center">
-  <img src="docs/screenshots/solo.png" alt="Playlink solo session: this device becomes Player 1 and connects to the PS5" width="45%" />
+  <img src="docs/screenshots/solo-session.png" alt="Playlink solo session: this device becomes Player 1 and connects to the PS5" width="45%" />
   &nbsp;
-  <img src="docs/screenshots/together.png" alt="Playlink Play together room with all four players connected" width="45%" />
+  <img src="docs/screenshots/play-together.png" alt="Playlink Play together room with all four players connected" width="45%" />
 </p>
 
 <p align="center">
