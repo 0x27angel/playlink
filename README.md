@@ -47,22 +47,13 @@
   and the sign-in retried. When the session ends, Playlink sends the console to
   standby ~15 s after the stream stops, unless the owner has marked
   "I'm using it".
-- **Not a bridge.** One active claim at a time; solo claims cap at 3 hours; a
-  stream the console drops ends itself after 90 s. Playlink never talks to the
-  PS5 itself — the PS5Upload engine does the console work.
-- **Guests without an account.** The join page comes from the engine and is
-  served at `/join/` with the guest's name filled in. Invite links are
-  bearer-like for the life of the claim — don't post them publicly.
-- **Home-network aware.** When a TURN relay is configured, browsers that cannot
-  reach it get a "Turn on Tailscale to play" card (with a per-tab Continue
-  anyway escape); devices on the home LAN/tailnet or the deployment's own
-  egress address skip the check.
+- **Home-network aware.** Most home connections are behind CGNAT, so friends
+  join over Tailscale. Playlink prompts them to turn it on when it is off;
+  devices already on your home network go straight through.
 - **Installable as an app (PWA).** Playlink is a progressive web app: tap
   **Install** on the page (or **How to install** for the steps) to add it to your
   home screen or desktop — full-screen play, faster launch, one tap from your
   home screen, no app store involved. On iPhone it opens without Safari's bars.
-- **Small container.** Python 3.12 alpine, non-root, read-only rootfs, one
-  SQLite file; host networking behind your HTTPS reverse proxy.
 
 ## What it doesn't do
 
