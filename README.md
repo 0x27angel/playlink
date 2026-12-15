@@ -186,3 +186,12 @@ own and software you are licensed to use.
 
 MIT — see [LICENSE](LICENSE). The Rubik font is under the SIL Open Font
 License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## AI disclosure
+
+Playlink is built with AI. AI coding agents wrote the application code, tests,
+scripts, documentation, this README, commit messages and release notes, and
+produced the screenshots and brand assets. A human maintainer directed the
+work, made the product decisions and tested every release on real hardware.
+The code has not had a slow, line-by-line human review — expect rough edges,
+and use the project at your own discretion.
