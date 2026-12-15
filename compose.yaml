@@ -1,4 +1,4 @@
-# Playlink — OIDC-gated PS5 play-room control plane.
+# Playlink — self-hosted web app for sharing one PS5.
 #
 # Host networking is required: Playlink reaches the PS5Upload engine at
 # 127.0.0.1:19113 while the PS5 must reach the engine's LAN address (the engine

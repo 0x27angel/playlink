@@ -1,4 +1,4 @@
-# Playlink — OIDC-gated PS5 play-room control plane.
+# Playlink — self-hosted web app for sharing one PS5.
 # Python stdlib only, no build step. Runs non-root with a read-only rootfs.
 FROM python:3.12-alpine
 

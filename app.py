@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Playlink — OIDC-gated PS5 play rooms.
+"""Playlink — self-hosted web app for sharing one PS5.
 
 One active claim, one guest, 1080p60 Remote Play. The app is the control plane:
 it wakes the console, ensures the PS5Upload helper, opens a Play Room, admits the
