@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171715">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Playlink">
+  <meta name="description" content="Playlink — claim the PS5 and play from the device in your hand.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="32x32" href="/app-icon/favicon-32.png">
+  <link rel="apple-touch-icon" href="/app-icon/apple-touch-icon.png">
+  <link rel="preload" href="/static/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/app.css">
+  <title>Playlink</title>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="top-cover" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="Playlink home">
+      <img class="lockup" src="/static/brand/lockup.svg" alt="Playlink" width="101" height="28">
+    </a>
+    <div class="who">
+      <span id="user-name" class="who-name">Player</span>
+      <button id="logout" class="link" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Shown while the relay probe is in flight ("Checking Tailscale…") and
+         when this device cannot reach the TURN relay (Tailscale off). The claim
+         buttons stay behind the gate unless the visitor takes Continue anyway,
+         for the same-home-Wi-Fi case. -->
+    <section class="card tailnet" id="tailnet-card" hidden>
+      <h2 id="tailnet-title">Turn on Tailscale to play</h2>
+      <p id="tailnet-sub" class="sub">Playlink loads without it, but the PS5 stream can't reach this
+        device. Toggle Tailscale on, then tap Check again.</p>
+      <div id="tailnet-actions" class="actions">
+        <button id="tailnet-check" class="primary" type="button">Check again</button>
+        <button id="tailnet-continue" class="link" type="button">Continue anyway</button>
+      </div>
+    </section>
+
+    <section class="card status" id="status-card">
+      <div class="eyebrow"><span id="dot" class="dot"></span><span id="console-label">Checking console</span></div>
+      <h1 id="status-title">Checking…</h1>
+      <p id="status-sub" class="sub"></p>
+      <div id="claim-actions" class="actions" hidden>
+        <button id="claim-btn" class="primary" type="button">Claim PS5</button>
+        <button id="party-btn" class="secondary" type="button">Play together</button>
+      </div>
+      <p id="claim-hint" class="hint"></p>
+      <!-- Busy card only: a visitor who cannot claim right now can ask to be
+           tapped when the console frees instead of refreshing. Fires from the
+           page's own poll, so it needs this tab to stay open. -->
+      <div id="notify-wrap" hidden>
+        <div class="actions">
+          <button id="notify-btn" class="secondary block" type="button">Notify me when it's free</button>
+        </div>
+        <p id="notify-hint" class="hint" hidden></p>
+      </div>
+    </section>
+
+    <section class="card session" id="session-card" hidden>
+      <div class="session-head">
+        <div class="eyebrow">Your session</div>
+        <h2 id="session-title">Starting…</h2>
+        <div class="timer" id="timer">3:00:00</div>
+      </div>
+      <p id="session-sub" class="sub"></p>
+
+      <!-- solo: one device is the console's own controller -->
+      <div id="pad-wrap" class="invite" hidden>
+        <div class="pill seat taken pad-seat"><b class="seat-n">P1</b><span>this device</span></div>
+        <p class="hint">Tap <b>Connect to PS5</b> to play on this device — it becomes
+          Player 1 and shows the picture. Playing on another device? Copy the link.</p>
+        <a id="pad-link" class="primary block" href="#" target="_blank" rel="noopener">Connect to PS5</a>
+        <div class="actions">
+          <button id="pad-copy" class="secondary" type="button">Copy link</button>
+        </div>
+      </div>
+      <div id="pad-pending" class="hint" hidden>Getting your PS5 ready…</div>
+
+      <!-- party: friends take a pad on their own device -->
+      <div id="invite-wrap" class="invite" hidden>
+        <p class="hint">Send this link to your friends — they open it on their own device.<br>
+          Keep this tab open while you play.</p>
+        <button id="invite-copy" class="primary block" type="button">Copy friend link</button>
+        <div class="actions">
+          <button id="invite-open" class="secondary" type="button">Open it here to test</button>
+        </div>
+      </div>
+      <div id="guest-state" class="pill" hidden>Waiting for friends</div>
+
+      <div class="actions end">
+        <button id="release-btn" class="link" type="button">End session</button>
+      </div>
+    </section>
+
+    <section class="card session" id="party-card" hidden>
+      <div class="session-head">
+        <div class="eyebrow">Play together</div>
+        <h2 id="party-title">Room open</h2>
+      </div>
+      <p id="party-sub" class="sub">Up to 3 friends on one TV — they join as players 2–4.</p>
+      <div class="actions" id="party-seats"></div>
+      <!-- Friends only: one tap posts /api/party/request and lands on the join
+           page with their own name already in it. The host never sees this. -->
+      <div class="actions" id="party-join" hidden>
+        <button id="party-join-btn" class="primary block" type="button">Join as Player 2</button>
+      </div>
+      <p id="session-as" class="hint" hidden></p>
+      <p id="party-hint" class="hint">Friends open the link → <b>Play in this browser</b> (or the
+        PS5Upload app) → enter a name → join.<br>
+        At the TV profile picker: left to <b>Add User</b> → <b>Quick Play</b> → <b>✕</b>. Never
+        pick the host's profile — it ends the host's game.</p>
+      <p id="party-hint-friend" class="hint" hidden></p>
+    </section>
+
+    <section class="card owner" id="owner-card" hidden>
+      <div>
+        <h3>Are you using the PS5?</h3>
+        <p class="sub">Mark it busy so friends see it is yours. This also ends any guest session.</p>
+      </div>
+      <button id="busy-btn" class="secondary" type="button">I'm using it</button>
+    </section>
+
+    <section class="card install" id="install-card" hidden>
+      <div class="install-head">
+        <img class="install-icon" src="/app-icon/icon-192.png" alt="" width="44" height="44">
+        <div>
+          <h3>Install Playlink</h3>
+          <p class="sub">Full-screen play, faster launch, one tap from your home screen.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="install-btn" class="primary" type="button" hidden>Install</button>
+        <button id="install-help" class="secondary" type="button">How to install</button>
+        <button id="install-dismiss" class="link" type="button">Don't show again</button>
+      </div>
+      <div id="install-sheet" class="install-sheet" hidden>
+        <ol id="install-steps"></ol>
+        <p class="hint">No app store involved — the browser installs it. On iPhone, turn on
+          Open as Web App so Playlink opens without Safari's bars.</p>
+      </div>
+    </section>
+
+    <div id="error" class="error" hidden></div>
+    <noscript>
+      <p class="hint">Playlink needs JavaScript to talk to the PS5.</p>
+    </noscript>
+  </main>
+
+  <script src="/static/tailnet.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

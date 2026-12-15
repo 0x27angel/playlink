@@ -1,0 +1,13 @@
+{
+  "gid": "7a0pBUCKtLRB",
+  "cands": "host lan:18 v6:2 tail:1 stun4:23; guest stun4:18 stun6:9",
+  "ice": "checking",
+  "path": "failed",
+  "reason": "unknown",
+  "why": "left",
+  "since_s": 19,
+  "link": {
+    "audio": "channel",
+    "video": "channel"
+  }
+}

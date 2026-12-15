@@ -1,0 +1,59 @@
+# Playlink — OIDC-gated PS5 play-room control plane.
+#
+# Host networking is required: Playlink reaches the PS5Upload engine at
+# 127.0.0.1:19113 while the PS5 must reach the engine's LAN address (the engine
+# itself binds 0.0.0.0:19113/19114 — firewall it to LAN/Tailscale only). Never route the
+# engine's :19113 / :19114 through a proxy.
+#
+# Quick start:
+#   cp .env.example .env   # fill in OIDC + PS5_HOST + COOKIE_SECRET
+#   docker compose up -d
+#
+# Optional TURN relay for guests outside the LAN:
+#   docker compose --profile turn up -d
+services:
+  playlink:
+    build: .
+    image: ghcr.io/antonangel/playlink:latest
+    container_name: playlink
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env
+    volumes:
+      - playlink-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1000:1000"
+
+  # Optional coturn relay. Set PLAYLINK_TURN_URL/USER/PASS in .env and point
+  # Playlink's join page at it; coturn listens on :3478 and relays UDP/TCP
+  # 49160-49200. On a NATed host add --listening-ip/--relay-ip/--external-ip
+  # for the address guests actually reach.
+  turn:
+    profiles: ["turn"]
+    image: coturn/coturn:4.19.2
+    container_name: playlink-turn
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env
+    command:
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --lt-cred-mech
+      - --user=${PLAYLINK_TURN_USER:-playlink}:${PLAYLINK_TURN_PASS:-}
+      - --realm=playlink
+      - --fingerprint
+      - --no-tls
+      - --no-cli
+      - --no-multicast-peers
+      - --stale-nonce=600
+      - --log-file=stdout
+
+volumes:
+  playlink-data:

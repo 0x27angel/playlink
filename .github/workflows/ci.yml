@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax checks
+        run: |
+          python -m py_compile app.py tests/*.py
+          node --check static/app.js
+          node --check static/tailnet.js
+      - name: Tailscale probe test
+        run: node tests/tailnet-probe.js
+      - name: Profile mapping test
+        run: python tests/profile_mapping.py
+      - name: Integration test
+        run: python tests/integration.py
+      - name: Docker build
+        run: docker build -t playlink:ci .

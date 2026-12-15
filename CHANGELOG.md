@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to Playlink are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased] — v0.1.0
+
+### Added
+
+- OIDC sign-in (discovery + authorization code + PKCE, confidential client),
+  group allow-list and owner identity.
+- Solo claims with a 3-hour cap and **Play Together** (party) claims with no
+  expiry; one active claim per instance.
+- Automatic console wake, PS5Upload helper check, room open, invite link with
+  the guest's name prefilled, guest admission, and standby on close.
+- Phone-as-controller pad link for solo claims; co-op seats P2–P4 for party
+  claims.
+- Browser notify-me wish (while the tab stays open), optional webhook alerts,
+  optional TURN relay profile in `compose.yaml`.
+- Tailscale-off notice: when a TURN relay is configured, the main page,
+  `/join/` and `/pad` run a shared WebRTC relay probe (`static/tailnet.js`)
+  against it. A definitive "no relay candidate" disables claim/join behind a
+  "Turn on Tailscale to play" card (with Check again, and a per-tab Continue
+  anyway escape for same-Wi-Fi players); the probe fails open when TURN is
+  unset, WebRTC is missing, or the probe errors. Visitors on the home network
+  (LAN/tailnet source, or the deployment's own public egress IP; auto-detected
+  or `PLAYLINK_HOME_IP`) are never gated: `/api/state` reports `on_home` and
+  the engine-served pages skip the gate.
+- Dockerfile (Python 3.12 alpine, non-root, read-only rootfs), self-contained
+  `compose.yaml`, `.env.example`, GitHub Actions CI and GHCR release workflow.
+- Full environment-variable reference and verification checklist.
+
+### Changed
+
+- Sign out now clears the app session and redirects to the identity provider's
+  logout endpoint (`OIDC_ISSUER/logout`) so the provider SSO session ends too;
+  with no issuer configured it shows a plain Signed out page.
+
+- The guest join page is fetched from the PS5Upload engine (`GET /join`) and
+  cached in memory instead of being vendored in the repository.
+- Neutral defaults: `PUBLIC_BASE`, empty profile map, required `PS5_HOST`,
+  `REQUIRED_GROUP=playlink`; eliminated personal hostnames from code and docs.
+
+### Fixed
+
+- A slow console boot no longer fails the claim: if `wake-login` exceeds
+  `PLAYLINK_WAKE_TIMEOUT` (60 s) the app waits up to `PLAYLINK_WAKE_SLOW_WAIT`
+  (120 s) for the console to answer over DDP and retries the sign-in, instead
+  of ending the claim while the console was already waking.
+
+### Removed
+
+- Legacy public-hub WebSocket proxy, unused `INVITE_SECONDS`, and the bundled
+  third-party join page.
