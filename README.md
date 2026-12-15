@@ -12,10 +12,6 @@
 </p>
 
 <p align="center">
-  <sub>Not affiliated with or endorsed by Sony Interactive Entertainment Inc. "PlayStation", "PS4" and "PS5" are trademarks of Sony Interactive Entertainment Inc., used for identification only.</sub>
-</p>
-
-<p align="center">
   <a href="https://github.com/antonangel/playlink/releases"><img alt="release" src="https://img.shields.io/github/v/release/antonangel/playlink?display_name=tag&sort=semver&color=blue" /></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green" /></a>
   <img alt="platforms" src="https://img.shields.io/badge/platforms-Linux_·_Docker-lightgrey" />
@@ -61,8 +57,6 @@
   on the same host. Playlink is the front door and claim state machine.
 - **Manage users.** No user database, no passwords: sign-in is OIDC only and
   `REQUIRED_GROUP` decides who gets in.
-- **Push notifications.** "Notify me when it's free" only works while the
-  page/PWA is open.
 - **More than one console per instance**, or more than one active claim at a
   time.
 - **Host on macOS or Windows.** Docker Desktop is not supported — host
@@ -149,6 +143,7 @@ Room. The guest join page is fetched from the engine (`GET /join`) and served at
 | [Verification](docs/VERIFICATION.md) | Automated checks and the human checklist |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Common failures and fixes |
 | [Design](docs/DESIGN.md) | Brand tokens and assets |
+| [AGENTS.md](AGENTS.md) | Install checklist for AI coding agents |
 | [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) | Pull requests and release notes |
 
 ## Build and test
@@ -174,31 +169,14 @@ release workflow publishes `ghcr.io/antonangel/playlink` on `v*` tags.
 
 ## Disclaimer
 
-> **Playlink is provided for research, educational, interoperability and
-> homebrew development purposes only.** It is not affiliated with, endorsed
-> by, sponsored by or connected to Sony Interactive Entertainment Inc.
-> "PlayStation", "PS4" and "PS5" are trademarks of Sony Interactive
-> Entertainment Inc., used here for identification only. Other names
-> (Tailscale, Pocket ID, Docker, Cloudflare, coturn and others) belong to
-> their owners.
->
-> **Use this software entirely at your own risk.** It is provided "as is",
-> without warranty of any kind, express or implied, as stated in the
-> [license](LICENSE).
+Playlink is an unofficial, self-hosted project — not affiliated with, endorsed
+by or sponsored by Sony Interactive Entertainment Inc. "PlayStation", "PS4"
+and "PS5" are trademarks of Sony Interactive Entertainment Inc., used here for
+identification only; other names belong to their owners.
 
-Playlink contains no Sony code, keys or assets, and it does not bypass,
-disable or circumvent any technical protection measure. It only talks over
-HTTP to the PS5Upload engine, a separate open-source project you install and
-run yourself, on a console you have already modified — Playlink does not
-jailbreak, modify or unlock any console.
-
-Playlink drives that console through PS5Upload: it can wake it, start Remote
-Play streams and put it into rest mode. What you run on your console and who
-you invite is your responsibility — share invite links only with people you
-trust, follow the laws where you live, keep backups of anything you care
-about, and accept that modifying a console can affect your warranty, account
-or online access. No piracy: this tool must not be used to copy, distribute
-or run software you do not lawfully own or are licensed to use.
+It contains no Sony code, keys or assets, and is provided "as is", without
+warranty of any kind (see [LICENSE](LICENSE)). Use it only with a console you
+own and software you are licensed to use.
 
 ## License
 
