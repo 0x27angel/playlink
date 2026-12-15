@@ -87,11 +87,11 @@
 ## Install
 
 Pre-built images live on GHCR: `ghcr.io/0x27angel/playlink`. Every release tag
-publishes `:<version>` and `:latest` (`0.1.0` is the first release).
+publishes `:<version>` and `:latest` (`0.1.0` is the first release; `0.1.1` is current).
 
 | What | How |
 |---|---|
-| Docker image | `docker pull ghcr.io/0x27angel/playlink:0.1.0` |
+| Docker image | `docker pull ghcr.io/0x27angel/playlink:0.1.1` |
 | Compose (recommended) | Copy [`compose.yaml`](compose.yaml) and [`.env.example`](.env.example) → `.env`, fill in OIDC + `PS5_HOST` + `COOKIE_SECRET`, then `docker compose up -d` |
 | From source | `git clone https://github.com/0x27angel/playlink && cd playlink && cp .env.example .env && docker compose up -d --build` |
 | Optional TURN relay | Set `PLAYLINK_TURN_*` in `.env`, then `docker compose --profile turn up -d` (coturn, UDP :3478) |

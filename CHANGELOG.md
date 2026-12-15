@@ -4,6 +4,16 @@ All notable changes to Playlink are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] — 2026-12-14
+
+### Changed
+
+- GitHub account renamed to `0x27angel`: repository, release and container image
+  references now use `github.com/0x27angel/playlink` and
+  `ghcr.io/0x27angel/playlink`.
+- README intro and project description rewritten in plainer, self-hosted
+  wording.
+
 ## [Unreleased] — v0.1.0
 
 ### Added
