@@ -12,11 +12,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/antonangel/playlink/releases"><img alt="release" src="https://img.shields.io/github/v/release/antonangel/playlink?display_name=tag&sort=semver&color=blue" /></a>
+  <a href="https://github.com/0x27angel/playlink/releases"><img alt="release" src="https://img.shields.io/github/v/release/0x27angel/playlink?display_name=tag&sort=semver&color=blue" /></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green" /></a>
   <img alt="platforms" src="https://img.shields.io/badge/platforms-Linux_·_Docker-lightgrey" />
   <img alt="python" src="https://img.shields.io/badge/python-3.12-blue" />
-  <a href="https://github.com/antonangel/playlink/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/antonangel/playlink/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
+  <a href="https://github.com/0x27angel/playlink/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/0x27angel/playlink/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
 </p>
 
 ---
@@ -96,14 +96,14 @@
 
 ## Install
 
-Pre-built images live on GHCR: `ghcr.io/antonangel/playlink`. Every release tag
+Pre-built images live on GHCR: `ghcr.io/0x27angel/playlink`. Every release tag
 publishes `:<version>` and `:latest` (`0.1.0` is the first release).
 
 | What | How |
 |---|---|
-| Docker image | `docker pull ghcr.io/antonangel/playlink:0.1.0` |
+| Docker image | `docker pull ghcr.io/0x27angel/playlink:0.1.0` |
 | Compose (recommended) | Copy [`compose.yaml`](compose.yaml) and [`.env.example`](.env.example) → `.env`, fill in OIDC + `PS5_HOST` + `COOKIE_SECRET`, then `docker compose up -d` |
-| From source | `git clone https://github.com/antonangel/playlink && cd playlink && cp .env.example .env && docker compose up -d --build` |
+| From source | `git clone https://github.com/0x27angel/playlink && cd playlink && cp .env.example .env && docker compose up -d --build` |
 | Optional TURN relay | Set `PLAYLINK_TURN_*` in `.env`, then `docker compose --profile turn up -d` (coturn, UDP :3478) |
 
 ### Quick start
@@ -172,11 +172,11 @@ Room. The guest join page is fetched from the engine (`GET /join`) and served at
 | `docker build -t playlink:test .` | image build |
 
 GitHub Actions runs all of these plus the Docker build on every push; the
-release workflow publishes `ghcr.io/antonangel/playlink` on `v*` tags.
+release workflow publishes `ghcr.io/0x27angel/playlink` on `v*` tags.
 
 ## Contributing
 
-- Report bugs: [GitHub Issues](https://github.com/antonangel/playlink/issues)
+- Report bugs: [GitHub Issues](https://github.com/0x27angel/playlink/issues)
 - Pull requests welcome — read [`CONTRIBUTING.md`](CONTRIBUTING.md) and run the
   checks above before opening.
 - Security problems: [`SECURITY.md`](SECURITY.md).

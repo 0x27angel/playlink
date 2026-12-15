@@ -14,7 +14,7 @@
 services:
   playlink:
     build: .
-    image: ghcr.io/antonangel/playlink:latest
+    image: ghcr.io/0x27angel/playlink:latest
     container_name: playlink
     restart: unless-stopped
     network_mode: host

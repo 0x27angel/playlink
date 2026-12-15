@@ -20,9 +20,9 @@ console, phone, or browser.
 | 7 | Compose syntax | copy `.env.example` → `.env`, then `docker compose config -q` | exit 0 |
 | 8 | Env template | with `.env` = `.env.example`, `docker compose config -q` | exit 0 |
 | 9 | Leak sweep | see below | zero unexpected hits |
-| 10 | Clean-room boot | fresh dir + `docker compose build` + `up -d --wait` (build fresh — a stale local `ghcr.io/antonangel/playlink:latest` tag will otherwise hide changes) | container `healthy`; `/healthz` → `{"ok":true,"service":"playlink"}`; log `join page loaded from engine (… bytes)` |
+| 10 | Clean-room boot | fresh dir + `docker compose build` + `up -d --wait` (build fresh — a stale local `ghcr.io/0x27angel/playlink:latest` tag will otherwise hide changes) | container `healthy`; `/healthz` → `{"ok":true,"service":"playlink"}`; log `join page loaded from engine (… bytes)` |
 | 11 | CI | push branch / PR to GitHub | `.github/workflows/ci.yml` green |
-| 12 | Release | tag `v0.1.0` | `release.yml` publishes `ghcr.io/antonangel/playlink:0.1.0`; anonymous `docker pull` succeeds |
+| 12 | Release | tag `v0.1.0` | `release.yml` publishes `ghcr.io/0x27angel/playlink:0.1.0`; anonymous `docker pull` succeeds |
 
 Leak sweep (must be clean before the public import; the internal release
 sheet `docs/PUBLIC-RELEASE.md` is **not** part of the public tree):
@@ -156,7 +156,7 @@ WebRTC is missing, or the probe errors.
       from clone to a live login page.
 - [x] GitHub: repository public, default branch `main`, tag `v0.1.0` and
       release notes published, CI badge green.
-- [x] GHCR: `docker pull ghcr.io/antonangel/playlink:0.1.0` works anonymously;
+- [x] GHCR: `docker pull ghcr.io/0x27angel/playlink:0.1.0` works anonymously;
       the label/version matches the tag.
 
 ## 3. Sign-off
@@ -171,4 +171,4 @@ WebRTC is missing, or the probe errors.
 | Tailscale-off gate (§1G) | operator | 2026-12-14 | card + disabled controls + Check again + Continue anyway; home network skips the gate (laptop w/ Tailscale, phone on Wi-Fi) |
 | Console notifications (§1E) | agent/CI | 2026-12-14 | sessions 4–7: exactly one `starting a session` + one `stopped through the API` per claim, 0 `rp_retry` |
 | Operations (§1F) | agent/CI | 2026-12-14 | `join page loaded from engine (836366 bytes)`; proxy `/`→302, `/join/`→200, `/api/state`→401; engine 19113/19114 firewalled (br0+tailscale0) with `PS5UPLOAD_ALLOW_IP`, no Godoxy route |
-| Release (§2) | operator | 2026-12-14 | public repo `github.com/antonangel/playlink` (main, tag `v0.1.0`, release notes, CI green); GHCR `ghcr.io/antonangel/playlink:0.1.0` pulls anonymously; clean-clone compose smoke `/healthz` 200; public tree sheds `docs/PUBLIC-RELEASE.md` |
+| Release (§2) | operator | 2026-12-14 | public repo `github.com/0x27angel/playlink` (main, tag `v0.1.0`, release notes, CI green); GHCR `ghcr.io/0x27angel/playlink:0.1.0` pulls anonymously; clean-clone compose smoke `/healthz` 200; public tree sheds `docs/PUBLIC-RELEASE.md` |
