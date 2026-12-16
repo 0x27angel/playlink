@@ -1764,6 +1764,12 @@ def _monitor_live(row: dict) -> None:
             continue
         if ts - int(entry.get("at") or 0) > SEAT_REQUEST_SECONDS:
             continue
+        # A guest on the stream's controller (player 1) is where the party
+        # stream seat puts them: moving them to the seat they tapped would
+        # take them off the stream's pad and hand them a Quick Play pad again.
+        if PARTY_STREAM_SEAT and int(guest.get("player") or 0) == 1:
+            entry["done"] = True
+            continue
         if int(guest.get("player") or 0) != int(entry["seat"]):
             _seat_guest(cid, guest, int(entry["seat"]))
         else:
