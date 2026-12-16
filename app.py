@@ -138,6 +138,13 @@ PARTY_RESTART_GAP = int(os.environ.get("PARTY_RESTART_GAP", "60"))
 # Players the room may take, host included. The engine clamps this to 3 guests
 # (4 players); a value of 2 — the old default — allowed exactly one friend.
 MAX_PLAYERS = int(os.environ.get("MAX_PLAYERS", "3"))
+# Party rooms may offer the stream's controller to the first friend ("a friend
+# on the stream's controller": /api/join/settings stream_seat) instead of a
+# Quick Play pad of their own. Off by default -- the host holds Player 1 on the
+# console. Games that count console users need it: ProsperoEden sees the stream
+# user's pad as PS5 controller 2 and drops a Quick Play pad past the game's
+# cap. It also needs the picture off on this device (see _party_picture_off).
+PARTY_STREAM_SEAT = os.environ.get("PLAYLINK_PARTY_STREAM_SEAT", "0") == "1"
 # How long a friend's seat request is remembered between tapping P1/P2/P3 on the
 # friends' join page and typing the same name into the form.
 SEAT_REQUEST_SECONDS = int(os.environ.get("SEAT_REQUEST_SECONDS", "900"))
@@ -1037,6 +1044,23 @@ def _wait_companion_ready(cid: str) -> bool:
     )
 
 
+def _party_picture_off(cid: str) -> None:
+    """Party + stream seat: mark the picture on this device off for the session.
+
+    The engine offers the stream's controller to a friend only when nobody on
+    the host's side uses it: the picture is off here, no linked phone plays
+    and no guest has the seat yet (stream_seat_free). A party stream has no
+    page attached at all, but the engine's picture flag still starts "on", so
+    ask for it explicitly.
+    """
+    if not PARTY_STREAM_SEAT:
+        return
+    if str((get_claim(cid) or {}).get("mode") or "party") == "solo":
+        return
+    code, data = engine_post("/api/ps5/rp/picture", {"host": PS5_HOST, "on": False}, timeout=20)
+    add_event(cid, "picture_off", f"{code} {str(data)[:160]}")
+
+
 def _start_stream(cid: str) -> None:
     row = get_claim(cid) or {}
     body = {
@@ -1077,6 +1101,7 @@ def _start_stream(cid: str) -> None:
                     f"/api/ps5/rp/session?console={quote(PS5_HOST)}", timeout=8
                 )
                 if scode == 200 and isinstance(sess, dict) and sess.get("session") and sess.get("playing"):
+                    _party_picture_off(cid)
                     return
                 if not _claim_alive(cid):
                     return
@@ -1113,7 +1138,10 @@ def _open_room(cid: str, guest_profiles: list[dict] | None = None) -> tuple[str,
         # Player 1 (the main controller). With stream_seat off the engine has no
         # player 1 to give and answers join/seat {to:1} with 409 no_stream_seat.
         # Party keeps it off: the host holds the main pad and guests co-op 2-4.
-        "stream_seat": str(claim.get("mode") or "party") == "solo",
+        # PLAYLINK_PARTY_STREAM_SEAT=1 lets a party room offer the stream's
+        # controller to the first friend instead (games that count console
+        # users need that: see _party_picture_off).
+        "stream_seat": str(claim.get("mode") or "party") == "solo" or PARTY_STREAM_SEAT,
     }
     # Always send the key: omitting it means "keep what was there", so a solo
     # room inherited the previous party claim's binding (a guest seated as

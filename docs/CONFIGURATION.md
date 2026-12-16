@@ -49,6 +49,7 @@ Empty optional values disable the feature.
 | `PARTY_RESTART_GAP` | `60` | Seconds between party restart attempts. |
 | `MAX_PLAYERS` | `3` | Maximum guests (players 2–4; the PS5 tops out at four players including the host). |
 | `PLAYLINK_STANDBY` | `1` | Send the console to standby after a claim closes (`0` disables). |
+| `PLAYLINK_PARTY_STREAM_SEAT` | `0` | Party rooms offer the stream's controller to the first friend (`/api/join/settings` `stream_seat` + picture off on this device). The friend plays as the stream's paired profile instead of getting a Quick Play pad. Needed by games that count console users (ProsperoEden); friends 2–3 still use Quick Play. |
 
 ## Profiles, invites, relay, TURN, alerts
 

@@ -198,6 +198,7 @@ def main() -> int:
         # Party binds no guest profile: the host holds Player 1 on the console
         # and a claim must never depend on which account the TV was left in.
         assert seats == [], seats
+        assert settings_calls[-1]["body"].get("stream_seat") is False, settings_calls[-1]["body"]
 
         # Explicit release: close, stop, standby.
         code, _ = req("POST", "/api/release", {})
@@ -466,6 +467,43 @@ def main() -> int:
         code, _ = req("POST", "/_no_guest", {"on": False}, base=19199)
         assert code == 200, code
         print("PASS dead stream ends the claim, without a standby")
+
+        # ── Party + stream seat (PLAYLINK_PARTY_STREAM_SEAT=1): the room offers
+        # the stream's controller to the first friend instead of a Quick Play
+        # pad, and this device's picture is marked off so the engine frees it.
+        db2 = Path(str(DB) + ".seat")
+        db2.unlink(missing_ok=True)
+        port2 = APP_PORT + 1
+        env2 = dict(env, PORT=str(port2), DB_PATH=str(db2),
+                    PUBLIC_BASE=f"http://127.0.0.1:{port2}",
+                    HUB_PUBLIC_HOST=f"127.0.0.1:{port2}",
+                    PLAYLINK_PARTY_STREAM_SEAT="1")
+        app2 = subprocess.Popen([PY, "-u", str(ROOT / "app.py")], cwd=str(ROOT), env=env2,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        try:
+            wait(lambda: req("GET", "/healthz", base=port2)[0] == 200, 10, "app2 health")
+            code, _ = req("POST", "/api/claim", {}, base=port2)
+            assert code == 200, code
+            wait(lambda: (req("GET", "/api/state", base=port2)[1].get("claim") or {}).get("state") == "live",
+                 20, "live seat")
+            code, calls = req("GET", "/_calls", base=19199)
+            assert code == 200
+            seat_calls = [c for c in calls["calls"] if c["path"] == "/api/join/settings"]
+            assert seat_calls[-1]["body"].get("stream_seat") is True, seat_calls[-1]["body"]
+            assert any(c["path"] == "/api/ps5/rp/picture"
+                       and (c.get("body") or {}).get("on") is False
+                       for c in calls["calls"]), "picture off was not asked"
+            print("PASS party stream seat: stream_seat on + picture off for the room")
+            code, _ = req("POST", "/api/release", {}, base=port2)
+            assert code == 200, code
+            wait(lambda: req("GET", "/api/state", base=port2)[1].get("claim") is None,
+                 20, "seat release")
+        finally:
+            app2.terminate()
+            try:
+                app2.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                app2.kill()
 
         print("ALL PLAYLINK INTEGRATION TESTS PASSED")
         return 0

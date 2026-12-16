@@ -4,6 +4,17 @@ All notable changes to Playlink are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `PLAYLINK_PARTY_STREAM_SEAT=1`: a party room offers the stream's controller to
+  the first friend (engine `stream_seat` + picture off on this device), so the
+  friend plays on the stream's paired profile instead of a Quick Play pad.
+  Fixes games that count console users: ProsperoEden saw the stream profile's
+  idle pad as PS5 controller 2 and connected only 2 pads for a 2-player game,
+  leaving a Quick Play pad unconnected.
+
 ## [0.1.1] — 2026-12-14
 
 ### Changed

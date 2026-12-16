@@ -184,6 +184,9 @@ class FakeHandler(BaseHTTPRequestHandler):
             if path == "/api/ps5/rp/start":
                 STATE["rp"] = True
                 return self.send_json({"started": True, "session": {"id": "fake"}})
+            if path == "/api/ps5/rp/picture":
+                STATE["picture_off"] = body.get("on") is False
+                return self.send_json({"ok": True, "picture": not STATE["picture_off"]})
             if path == "/api/ps5/rp/pad-link/internet":
                 self.send_json({
                     "ok": True,
