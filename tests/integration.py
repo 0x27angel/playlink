@@ -5,12 +5,15 @@ from __future__ import annotations
 import json
 import http.client
 import os
+import socket
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +21,36 @@ PY = sys.executable
 APP_PORT = 8097
 ENGINE = "http://127.0.0.1:19199"
 DB = Path("/tmp/playlink-integration.db")
+
+
+class LedgerCapture(BaseHTTPRequestHandler):
+    """Minimal Playlog double: records POST /api/ingest/claim bodies."""
+
+    posts: list = []
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except Exception:
+            body = {}
+        if self.path == "/api/ingest/claim":
+            LedgerCapture.posts.append(body)
+        raw = b'{"ok":true}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, format, *args):  # noqa: A002
+        pass
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
 
 def req(method: str, path: str, body=None, base=APP_PORT, headers=None):
@@ -71,6 +104,8 @@ def main() -> int:
     DB.unlink(missing_ok=True)
     fake = subprocess.Popen([PY, str(ROOT / "tests" / "fake_engine.py")],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    ledger = ThreadingHTTPServer(("127.0.0.1", 0), LedgerCapture)
+    threading.Thread(target=ledger.serve_forever, daemon=True).start()
     env = os.environ.copy()
     env.update({
         "DEV_USER": "alice",
@@ -79,6 +114,7 @@ def main() -> int:
         "DB_PATH": str(DB),
         "ENGINE_URL": ENGINE,
         "PS5_HOST": "192.0.2.10",
+        "PLAYLOG_URL": f"http://127.0.0.1:{ledger.server_address[1]}",
         "PLAYLINK_PROFILE_MAP": json.dumps({"alice": "Alice"}),
         "PUBLIC_BASE": f"http://127.0.0.1:{APP_PORT}",
         "HUB_PUBLIC_HOST": f"127.0.0.1:{APP_PORT}",
@@ -229,10 +265,15 @@ def main() -> int:
 
         # A party claim survives the guest leaving: no grace close, no no-show
         # close. The room must still be live well past GRACE_SECONDS (6 s here).
+        req("POST", "/_set_processes", {"processes": [
+            {"kind": "app", "title_id": "PPSA02100", "name": "Stray",
+             "memory_mib": 4096}]}, base=19199)
         code, _ = req("POST", "/api/claim", {})
         assert code == 200, code
         wait(lambda: state()["claim"] if (state().get("claim") or {}).get("state") == "live" else None, 20, "live party")
         assert state()["claim"]["party"] is True, state()["claim"]
+        party_cid = state()["claim"]["id"]
+        wait(lambda: state()["claim"].get("title_id") == "PPSA02100", 12, "claim title_id")
         wait(lambda: state()["claim"]["guest_connected"], 12, "party guest connected")
         code, _ = req("GET", "/_disconnect", base=19199)
         assert code == 200, code
@@ -282,6 +323,18 @@ def main() -> int:
         assert code == 200, code
         wait(lambda: state().get("claim") is None, 25, "party release cleanup")
         print("PASS party release cleanup")
+
+        # The ledger wire: claim open + close reached Playlog, keyed by claim id,
+        # carrying the holder's Pocket ID sub, the party flag and the game title.
+        posts = [p for p in LedgerCapture.posts if p.get("claim_id") == party_cid]
+        opens = [p for p in posts if "ended_at" not in p]
+        closes = [p for p in posts if "ended_at" in p]
+        assert opens and closes, posts
+        assert opens[0]["holder_sub"] == "dev:alice", opens[0]
+        assert (opens[0]["party"], opens[0]["mode"]) == (1, "party"), opens[0]
+        assert opens[-1].get("title_id") == "PPSA02100", opens
+        assert closes[-1]["ended_at"] >= opens[0]["started_at"], closes[-1]
+        print("PASS ledger wire: claim open + close posted to Playlog")
 
         # SOLO claim: same join room as party, with the stream seat offered.
         # The stream runs as the claimant's OWN profile and the joining guest
@@ -479,7 +532,7 @@ def main() -> int:
         # pad, and this device's picture is marked off so the engine frees it.
         db2 = Path(str(DB) + ".seat")
         db2.unlink(missing_ok=True)
-        port2 = APP_PORT + 1
+        port2 = free_port()
         env2 = dict(env, PORT=str(port2), DB_PATH=str(db2),
                     PUBLIC_BASE=f"http://127.0.0.1:{port2}",
                     HUB_PUBLIC_HOST=f"127.0.0.1:{port2}",

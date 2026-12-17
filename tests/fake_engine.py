@@ -25,6 +25,7 @@ STATE = {
     "wake_delay": 0.0,
     "player": 2,
     "seats": [],
+    "processes": [],
     "calls": [],
 }
 STATE_LOCK = threading.Lock()
@@ -81,6 +82,8 @@ class FakeHandler(BaseHTTPRequestHandler):
                 })
             if path == "/api/ps5/status":
                 return self.send_json({"ok": STATE["awake"]}, 200 if STATE["awake"] else 502)
+            if path == "/api/ps5/process/list":
+                return self.send_json({"processes": STATE["processes"]})
             if path == "/api/ps5/rp/session":
                 if STATE["rp"]:
                     return self.send_json({"session": {"id": "fake"}, "playing": True})
@@ -159,6 +162,10 @@ class FakeHandler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True})
             if path == "/_set_delay":
                 STATE["wake_delay"] = float(body.get("wake") or 0)
+                return self.send_json({"ok": True})
+            if path == "/_set_processes":
+                procs = body.get("processes")
+                STATE["processes"] = procs if isinstance(procs, list) else []
                 return self.send_json({"ok": True})
             if path == "/_set_companion":
                 STATE["companion"] = str(body.get("state") or "running")

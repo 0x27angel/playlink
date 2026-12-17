@@ -166,6 +166,12 @@ OWNER_EMAILS = {x.strip().lower() for x in os.environ.get("OWNER_EMAILS", "").sp
 NOTIFYD_URL = os.environ.get("NOTIFYD_URL", "").rstrip("/")
 NOTIFYD_TOKEN = os.environ.get("NOTIFYD_TOKEN", "")
 
+# Playlog / Playhub (the game ledger): when set, claim open/close are posted to
+# {PLAYLOG_URL}/api/ingest/claim so the ledger's session knows who played
+# (Pocket ID sub) and whether it was a party. Empty = wire off.
+PLAYLOG_URL = os.environ.get("PLAYLOG_URL", "").strip().rstrip("/")
+PLAYLOG_INGEST_TOKEN = os.environ.get("PLAYLOG_INGEST_TOKEN", "").strip()
+
 DEV_USER = os.environ.get("DEV_USER", "").strip()
 ACCESS_LOG = os.environ.get("ACCESS_LOG") == "1"
 
@@ -310,7 +316,8 @@ CREATE TABLE IF NOT EXISTS claims (
   cleanup_ok         INTEGER,
   guest_count        INTEGER NOT NULL DEFAULT 0,
   party              INTEGER NOT NULL DEFAULT 1,
-  mode               TEXT NOT NULL DEFAULT 'party'
+  mode               TEXT NOT NULL DEFAULT 'party',
+  title_id           TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS claims_one_active
   ON claims(active) WHERE active = 1;
@@ -343,6 +350,9 @@ def init_db() -> None:
         if "mode" not in cols:
             conn.execute("ALTER TABLE claims ADD COLUMN mode TEXT NOT NULL DEFAULT 'party'")
             log("db migrated: claims.mode added")
+        if "title_id" not in cols:
+            conn.execute("ALTER TABLE claims ADD COLUMN title_id TEXT")
+            log("db migrated: claims.title_id added")
         ucols = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
         if "profile" not in ucols:
             conn.execute("ALTER TABLE users ADD COLUMN profile TEXT")
@@ -466,7 +476,7 @@ def update_claim(cid: str, **fields) -> None:
         "state", "active", "started_at", "expires_at", "invite_url", "room_id",
         "invite_at", "first_connected_at", "last_connected_at", "disconnect_at",
         "close_requested", "close_reason", "closing_at", "error", "ended_at", "cleanup_ok",
-        "guest_count", "pad_url",
+        "guest_count", "pad_url", "title_id",
     }
     clean = {k: v for k, v in fields.items() if k in allowed}
     if not clean:
@@ -496,6 +506,82 @@ def end_claim(cid: str, reason: str, error: str | None, cleanup_ok: bool) -> Non
     if error:
         set_state("last_error", error)
     add_event(cid, "ended", f"{reason} cleanup_ok={cleanup_ok} {error or ''}".strip())
+    notify_playlog_claim(cid, ended=True)
+
+
+# ── Playlog / Playhub claim wire ────────────────────────────────────────────
+
+def _playlog_claim_payload(row: dict, *, ended: bool = False) -> dict:
+    guests = int(row.get("guest_count") or 0)
+    party = bool(int(row.get("party", 1) or 0))
+    payload = {
+        "claim_id": row["id"],
+        "holder_sub": row.get("sub") or "",
+        "holder": row.get("holder") or "",
+        "mode": str(row.get("mode") or ("party" if party else "solo")),
+        "party": 1 if party else 0,
+        "guests": guests,
+        "started_at": int(row.get("started_at") or row.get("created_at") or now()),
+    }
+    tid = str(row.get("title_id") or "").strip()
+    if tid:
+        payload["title_id"] = tid
+    if ended:
+        payload["ended_at"] = int(row.get("ended_at") or now())
+    return payload
+
+
+def notify_playlog_claim(cid: str, ended: bool = False) -> None:
+    """POST the claim to Playlog's ledger wire (no-op when PLAYLOG_URL unset)."""
+    if not PLAYLOG_URL:
+        return
+    row = get_claim(cid)
+    if not row:
+        return
+    data = json.dumps(_playlog_claim_payload(row, ended=ended)).encode()
+    headers = {"Content-Type": "application/json"}
+    if PLAYLOG_INGEST_TOKEN:
+        headers["X-Playlog-Token"] = PLAYLOG_INGEST_TOKEN
+    req = urllib.request.Request(
+        PLAYLOG_URL + "/api/ingest/claim", data=data, method="POST", headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=4) as res:
+            res.read(512)
+        log(f"claim {cid} posted to playlog ({'close' if ended else 'open'})")
+    except Exception as exc:  # noqa: BLE001 — a down ledger never fails a claim
+        log(f"claim {cid} playlog post failed: {type(exc).__name__}: {str(exc)[:200]}")
+
+
+_title_probe: dict[str, float] = {}
+
+
+def _probe_running_title(cid: str) -> None:
+    """Sample the console's running app now and then; record the claim's title_id.
+
+    Playlink otherwise never records which game a claim played; both the
+    claim's last-played line and the ledger's game identity need it.
+    """
+    ts = time.time()
+    if ts - _title_probe.get(cid, 0.0) < 15:
+        return
+    _title_probe[cid] = ts
+    code, data = engine_get(f"/api/ps5/process/list?addr={quote(PS5_HOST)}", timeout=6)
+    if code != 200 or not isinstance(data, dict):
+        return
+    apps = [p for p in (data.get("processes") or [])
+            if isinstance(p, dict) and p.get("kind") == "app" and p.get("title_id")]
+    if not apps:
+        return
+    app_row = max(apps, key=lambda p: p.get("memory_mib") or 0)
+    tid = str(app_row.get("title_id") or "").strip()
+    if not tid:
+        return
+    update_claim(cid, title_id=tid)
+    add_event(cid, "game", f"title_id={tid} {app_row.get('name') or ''}".strip())
+    log(f"claim {cid} game title_id={tid}")
+    # Tell the ledger now that the title is known: the open post was made
+    # before the game launched. Idempotent upsert on claim_id.
+    notify_playlog_claim(cid)
 
 
 
@@ -523,6 +609,8 @@ def claim_json(row: dict, sub: str) -> dict:
         "guest_count": row["guest_count"],
         "party": bool(int(row.get("party", 1) or 0)),
         "mode": mode,
+        # the PS5 app title id sampled while the claim ran (empty if unknown)
+        "title_id": row.get("title_id") or "",
         # who this claim plays as on the console: the OIDC identity's profile
         "profile": _profile_for_claim(row),
         # legacy solo pad link (playlink ≤ v0.1.1); new solo claims use invite
@@ -1285,6 +1373,7 @@ def start_claim(cid: str) -> None:
         )
         add_event(cid, "live", f"mode={mode} room={room or '-'} invite_at={now()}")
         log(f"claim {cid} live mode={mode} room={room or '-'}")
+        notify_playlog_claim(cid)
     except ClaimFailure as exc:
         log(f"claim {cid} start failed: {exc}")
         update_claim(cid, error=str(exc)[:1000])
@@ -1475,6 +1564,7 @@ def close_claim(cid: str, reason: str, standby: bool) -> None:
         _admitted.pop(cid, None)
         _stream_down.pop(cid, None)
         _seat_hold.discard(cid)
+        _title_probe.pop(cid, None)
 
 
 def notify_ops(key: str, title: str, body: str) -> None:
@@ -1616,6 +1706,8 @@ def _monitor_live(row: dict) -> None:
     if mode == "solo" and expires_at and now() >= expires_at:
         begin_close(cid, "timeout_3h", standby=True)
         return
+    if not row.get("title_id"):
+        _probe_running_title(cid)
 
     code, join = engine_get(f"/api/join?console={quote(PS5_HOST)}", timeout=8)
     if code != 200 or not isinstance(join, dict):
