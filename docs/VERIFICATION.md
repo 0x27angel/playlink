@@ -55,8 +55,9 @@ grep -rniE 'angel\.is|10\.10\.|/home/angel|alexa|jordan' \
 - [x] No PS5 profile picker appears; the stream runs as your own profile.
 - [x] The phone shows 1080p60 video; the timer is visible and counts down from
       3:00:00.
-- [x] The pad link opens and controls the console; the seat chip shows the
-      stream's controller as Player 1.
+- [x] **Play in this browser** opens the join page; it joins as Player 1 (the
+      stream's controller), the seat chip shows P1 "this device", and picture
+      and sound arrive on the WebRTC video and audio tracks.
 - [x] **End session**: stream stops, console goes to standby after ~15 s, and
       the page returns to free/asleep.
 

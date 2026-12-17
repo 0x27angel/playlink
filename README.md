@@ -37,9 +37,9 @@
   (OIDC) — only people in your group get in. The page shows whether the console
   is free, who holds it, and when the claim ends.
 - **Solo in the browser.** Playlink wakes the console, signs your profile in,
-  checks the PS5Upload helper and starts a 1080p60 Remote Play stream. On a
-  phone the same page is the controller — **Connect to PS5** opens the pad, or
-  copy the link to another device.
+  checks the PS5Upload helper and starts a 1080p60 Remote Play stream. Tap
+  **Play in this browser** and the join page becomes Player 1 with the picture
+  and sound on its WebRTC media tracks, or copy the link to another device.
 - **Play together** and send the private invite link: a friend joins as
   Player 2–4 while the host keeps the TV's controller on P1.
 - **Wakes and rests the console.** A slow boot out of deep rest is waited out

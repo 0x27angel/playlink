@@ -64,17 +64,17 @@
       </div>
       <p id="session-sub" class="sub"></p>
 
-      <!-- solo: one device is the console's own controller -->
-      <div id="pad-wrap" class="invite" hidden>
+      <!-- solo: this browser becomes Player 1 through the room invite -->
+      <div id="play-wrap" class="invite" hidden>
         <div class="pill seat taken pad-seat"><b class="seat-n">P1</b><span>this device</span></div>
-        <p class="hint">Tap <b>Connect to PS5</b> to play on this device — it becomes
+        <p class="hint">Tap <b>Play in this browser</b> to play on this device — it becomes
           Player 1 and shows the picture. Playing on another device? Copy the link.</p>
-        <a id="pad-link" class="primary block" href="#" target="_blank" rel="noopener">Connect to PS5</a>
+        <a id="play-link" class="primary block" href="#" target="_blank" rel="noopener">Play in this browser</a>
         <div class="actions">
-          <button id="pad-copy" class="secondary" type="button">Copy link</button>
+          <button id="play-copy" class="secondary" type="button">Copy link</button>
         </div>
       </div>
-      <div id="pad-pending" class="hint" hidden>Getting your PS5 ready…</div>
+      <div id="play-pending" class="hint" hidden>Getting your PS5 ready…</div>
 
       <!-- party: friends take a pad on their own device -->
       <div id="invite-wrap" class="invite" hidden>

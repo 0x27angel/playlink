@@ -283,9 +283,12 @@ def main() -> int:
         wait(lambda: state().get("claim") is None, 25, "party release cleanup")
         print("PASS party release cleanup")
 
-        # SOLO claim: the stream must run as the claimant's OWN profile and the
-        # guest must take the stream's controller (player 1). Running as the
-        # engine's chosen second user seats the guest on a pad their account does
+        # SOLO claim: same join room as party, with the stream seat offered.
+        # The stream runs as the claimant's OWN profile and the joining guest
+        # takes the stream's controller (Player 1). The join page's video
+        # track is why solo uses the room now — the old pad link drew the
+        # picture from WebSocket frames (jittery). Running as the engine's
+        # chosen second user would seat the guest on a pad their account does
         # not own — the game launches under the other user and controls go dead.
         solo_t0 = time.time()
         code, _ = req("POST", "/api/claim", {"mode": "solo"})
@@ -301,16 +304,19 @@ def main() -> int:
         starts = [c for c in calls if c["path"] == "/api/ps5/rp/start"]
         body = (starts[-1].get("body") or {}) if starts else {}
         assert body.get("user") == "Alice", body
-        # Solo touches no room at all: no settings, no open, no profiles, no seat.
-        room_paths = {"/api/join/settings", "/api/join/open", "/api/join/profiles", "/api/join/seat"}
-        touched = [c for c in calls if c["path"] in room_paths and c.get("ts", 0) >= solo_t0]
-        assert not touched, touched
-        assert solo.get("invite_url") in (None, ""), solo.get("invite_url")
-        # the controller link is what solo is for: built on our origin, from the
-        # token, carrying the watch role
-        pad = solo.get("pad_url") or ""
-        assert pad.endswith("/pad#t=faketoken&w=1"), pad
-        assert pad.startswith("http"), pad
+        # No pad link is minted any more; the room is opened with stream_seat on
+        # and the invite is the play link.
+        assert not any(c["path"] == "/api/ps5/rp/pad-link/internet" for c in calls), "pad link minted"
+        settings = [c for c in calls if c["path"] == "/api/join/settings" and c.get("ts", 0) >= solo_t0]
+        assert settings and (settings[-1].get("body") or {}).get("stream_seat") is True, settings[-1:]
+        assert any(c["path"] == "/api/join/open" and c.get("ts", 0) >= solo_t0 for c in calls), "no join/open"
+        assert any(c["path"] == "/api/join/invite" and c.get("ts", 0) >= solo_t0 for c in calls), "no invite"
+        assert any(c["path"] == "/api/ps5/rp/picture"
+                   and (c.get("body") or {}).get("on") is False
+                   and c.get("ts", 0) >= solo_t0 for c in calls), "picture off not asked"
+        invite = solo.get("invite") or ""
+        assert "/join/" in invite, invite
+        assert solo.get("pad_url") in ("", None), solo.get("pad_url")
         print("PASS solo runs as the player's own profile on the stream's controller")
 
         code, _ = req("POST", "/api/release", {})

@@ -143,7 +143,7 @@ MAX_PLAYERS = int(os.environ.get("MAX_PLAYERS", "3"))
 # Quick Play pad of their own. Off by default -- the host holds Player 1 on the
 # console. Games that count console users need it: ProsperoEden sees the stream
 # user's pad as PS5 controller 2 and drops a Quick Play pad past the game's
-# cap. It also needs the picture off on this device (see _party_picture_off).
+# cap. It also needs the picture off on this device (see _stream_picture_off).
 PARTY_STREAM_SEAT = os.environ.get("PLAYLINK_PARTY_STREAM_SEAT", "0") == "1"
 # How long a friend's seat request is remembered between tapping P1/P2/P3 on the
 # friends' join page and typing the same name into the form.
@@ -199,8 +199,6 @@ _engine_lock = threading.Lock()
 _admitted: dict[str, set] = {}
 _stream_down: dict[str, int] = {}
 _seat_hold: set[str] = set()
-# solo claims: the pad link that makes a phone the stream's controller (P1)
-_solo_links: dict[str, str] = {}
 _party_restarts: dict[str, int] = {}
 _party_restart_at: dict[str, float] = {}
 # friend name (lowercased) -> {"seat": n, "at": ts, "done": bool}
@@ -501,34 +499,6 @@ def end_claim(cid: str, reason: str, error: str | None, cleanup_ok: bool) -> Non
 
 
 
-def _ensure_pad_link(row: dict) -> str:
-    """Return a live solo claim's controller link, minting it if it is missing.
-
-    The link used to live only in memory and, separately, was filtered out of
-    update_claim's whitelist -- both left a live session with no button and no
-    explanation. Reading it back is now self-healing.
-    """
-    cid = str(row.get("id") or "")
-    url = str(row.get("pad_url") or "")
-    if url or not cid:
-        return url
-    if str(row.get("mode") or "party") != "solo" or str(row.get("state") or "") != "live":
-        return url
-    try:
-        code, link = engine_post(
-            "/api/ps5/rp/pad-link/internet", {"open": True, "console": PS5_HOST}, timeout=15
-        )
-        if isinstance(link, dict):
-            url = _pad_url_for_browser(link)
-        if url:
-            _solo_links[cid] = url
-            update_claim(cid, pad_url=url)
-            add_event(cid, "pad_link_backfill", url)
-            log(f"claim {cid} pad link backfilled")
-    except Exception as exc:
-        log(f"pad link backfill failed: {exc}")
-    return url
-
 def claim_json(row: dict, sub: str) -> dict:
     mine = row["sub"] == sub
     mode = str(row.get("mode") or ("party" if int(row.get("party", 1) or 0) else "solo"))
@@ -555,9 +525,8 @@ def claim_json(row: dict, sub: str) -> dict:
         "mode": mode,
         # who this claim plays as on the console: the OIDC identity's profile
         "profile": _profile_for_claim(row),
-        # solo: the phone-as-controller link (Player 1), empty for party
-        "pad_url": (_ensure_pad_link(row)
-                    or _solo_links.get(str(row.get("id") or ""), "")),
+        # legacy solo pad link (playlink ≤ v0.1.1); new solo claims use invite
+        "pad_url": row["pad_url"] or "",
         "disconnect_grace_s": grace,
         "close_reason": row["close_reason"],
         "error": row["error"],
@@ -1044,18 +1013,17 @@ def _wait_companion_ready(cid: str) -> bool:
     )
 
 
-def _party_picture_off(cid: str) -> None:
-    """Party + stream seat: mark the picture on this device off for the session.
+def _stream_picture_off(cid: str) -> None:
+    """Mark the picture on this device off so a guest can take the stream seat.
 
-    The engine offers the stream's controller to a friend only when nobody on
-    the host's side uses it: the picture is off here, no linked phone plays
-    and no guest has the seat yet (stream_seat_free). A party stream has no
-    page attached at all, but the engine's picture flag still starts "on", so
-    ask for it explicitly.
+    The engine offers the stream's controller (Player 1) to a guest only when
+    nobody on the host's side uses it: picture off here, no linked phone plays,
+    no guest on it yet (stream_seat_free). A solo claim needs it exactly like a
+    party stream seat does: there is no page attached at all, and the engine's
+    picture flag still starts "on", so ask for it explicitly.
     """
-    if not PARTY_STREAM_SEAT:
-        return
-    if str((get_claim(cid) or {}).get("mode") or "party") == "solo":
+    mode = str((get_claim(cid) or {}).get("mode") or "party")
+    if mode != "solo" and not PARTY_STREAM_SEAT:
         return
     code, data = engine_post("/api/ps5/rp/picture", {"host": PS5_HOST, "on": False}, timeout=20)
     add_event(cid, "picture_off", f"{code} {str(data)[:160]}")
@@ -1072,9 +1040,10 @@ def _start_stream(cid: str) -> None:
         "keep_alive_s": 600,
     }
     if str(row.get("mode") or "party") == "solo":
-        # The solo player watches on a phone or a browser pad, and the engine
-        # otherwise streams HEVC -- which those players refuse with "this device
-        # can't play this stream's picture". H.264 plays everywhere.
+        # The solo player watches in their own browser (the join page's video
+        # track), and the engine otherwise streams HEVC -- which some browsers
+        # refuse with "this device can't play this stream's picture". H.264
+        # plays everywhere.
         body["codec"] = "h264"
         add_event(cid, "stream_codec", "solo -> h264")
         # Nobody is at the TV in solo: the stream must run as the player's OWN
@@ -1101,7 +1070,7 @@ def _start_stream(cid: str) -> None:
                     f"/api/ps5/rp/session?console={quote(PS5_HOST)}", timeout=8
                 )
                 if scode == 200 and isinstance(sess, dict) and sess.get("session") and sess.get("playing"):
-                    _party_picture_off(cid)
+                    _stream_picture_off(cid)
                     return
                 if not _claim_alive(cid):
                     return
@@ -1140,7 +1109,7 @@ def _open_room(cid: str, guest_profiles: list[dict] | None = None) -> tuple[str,
         # Party keeps it off: the host holds the main pad and guests co-op 2-4.
         # PLAYLINK_PARTY_STREAM_SEAT=1 lets a party room offer the stream's
         # controller to the first friend instead (games that count console
-        # users need that: see _party_picture_off).
+        # users need that: see _stream_picture_off).
         "stream_seat": str(claim.get("mode") or "party") == "solo" or PARTY_STREAM_SEAT,
     }
     # Always send the key: omitting it means "keep what was there", so a solo
@@ -1301,38 +1270,7 @@ def start_claim(cid: str) -> None:
         _start_stream(cid)
         if not _claim_alive(cid):
             return
-        if mode == "solo":
-            # A room guest is always Player 2, which a single-player game
-            # ignores. The pad link makes a phone the stream's own controller
-            # instead: the person plays as Player 1, the profile that launched
-            # the game.
-            code, link = engine_post(
-                "/api/ps5/rp/pad-link/internet",
-                {"open": True, "console": PS5_HOST},
-                timeout=40,
-            )
-            url = _pad_url_for_browser(link if isinstance(link, dict) else {})
-            if not url and isinstance(link, dict):
-                url = str((link.get("internet") or {}).get("url") or "")
-            add_event(cid, "pad_link", f"{code} {url or str(link)[:160]}")
-            if url:
-                _solo_links[cid] = url
-                try:
-                    update_claim(cid, pad_url=url)
-                except Exception as exc:
-                    log(f"pad url not stored: {exc}")
-        if mode == "solo":
-            # A room from an earlier claim may still be open on the engine; a
-            # friend could join it as Player 2 and end this stream by picking
-            # the wrong profile. Solo closes every room before it publishes.
-            engine_post("/api/join/close", {"addr": PS5_HOST, "confirm_friends": True}, timeout=20)
-            # No room for solo. A room guest is always Player 2, and picking the
-            # host's own profile on that controller ends the stream -- the exact
-            # failure the pad link exists to avoid. The pad link carries the
-            # picture-less controller; the console's own screen shows the game.
-            invite, room = "", ""
-        else:
-            invite, room = _open_room(cid, guest_profiles)
+        invite, room = _open_room(cid, guest_profiles)
         if not _claim_alive(cid):
             # A release raced the start; make sure the just-opened stream is closed.
             engine_post("/api/ps5/rp/stop", {"host": PS5_HOST, "confirm_friends": True}, timeout=30)
@@ -1345,8 +1283,8 @@ def start_claim(cid: str) -> None:
             room_id=room,
             invite_at=now(),
         )
-        add_event(cid, "live", f"room={room or 'solo'} invite_at={now()}")
-        log(f"claim {cid} live room={room or 'solo (pad link)'}")
+        add_event(cid, "live", f"mode={mode} room={room or '-'} invite_at={now()}")
+        log(f"claim {cid} live mode={mode} room={room or '-'}")
     except ClaimFailure as exc:
         log(f"claim {cid} start failed: {exc}")
         update_claim(cid, error=str(exc)[:1000])
@@ -1610,45 +1548,6 @@ def _seat_guest(cid: str, guest: dict, seat: int) -> None:
             entry["done"] = True
 
 
-def _binds_guests(cid: str) -> bool:
-    """True when this claim seats guests as a chosen PS5 profile (party).
-
-    Solo declares no guest profiles: the friend takes the stream's controller,
-    so nothing is bound and the seat companion has nothing to do."""
-    return str((get_claim(cid) or {}).get("mode") or "party") != "solo"
-
-
-
-
-def _pad_url_for_browser(pad: dict) -> str:
-    """Build the controller link on our own origin.
-
-    The engine offers two shapes:
-
-      * `internet.url` -> /pad/#room=..&k=..&fp=..&hub=hub.phantomptr.com
-        The page decides "this code has expired" in-page unless that hub is
-        reachable, and the hub is not ours.
-      * `url` -> http://<lan>:19113/pad#t=<token>
-        Works, but plain http is not a secure context.
-
-    Keeping the token and serving the page from our https origin gives a
-    controller that loads, connects, and is not tied to a vendor relay.
-    """
-    try:
-        frag = urlsplit(str((pad or {}).get("url") or "")).fragment
-        token = ""
-        for pair in frag.split("&"):
-            if pair.startswith("t="):
-                token = pair[2:]
-        if token:
-            # `w=1` is the watch role. Without it the page is a controller with
-            # an empty black area; with it, it draws the picture on a canvas and
-            # still drives the pad ("Watching, and you have the controller").
-            return f"{PUBLIC_BASE}/pad#t={token}&w=1"
-    except Exception:
-        pass
-    return ""
-
 _pad_granted: dict[int, float] = {}
 
 
@@ -1727,16 +1626,6 @@ def _monitor_live(row: dict) -> None:
         p for p in (join.get("pending") or [])
         if isinstance(p, dict) and p.get("id") is not None and p["id"] not in seen
     ]
-    if not _binds_guests(cid):
-        # Solo: answer any phone asking for the controller of the pad link.
-        code, pad = engine_get(f"/api/ps5/rp/pad-link?console={quote(PS5_HOST)}", timeout=10)
-        if code == 200 and isinstance(pad, dict):
-            for ask in pad.get("pending") or []:
-                pid = ask.get("id") if isinstance(ask, dict) else None
-                if pid is None:
-                    continue
-                rc, rd = engine_post("/api/ps5/rp/pad-link/decide", {"id": pid, "allow": True}, timeout=15)
-                add_event(cid, "pad_allow", f"id={pid} code={rc} {str(rd)[:120]}")
     if waiting:
         # Admit at once. Neither mode binds a guest profile now, so there is no
         # pad-binding companion to wait for -- holding a knock for one stranded
@@ -1764,10 +1653,11 @@ def _monitor_live(row: dict) -> None:
             continue
         if ts - int(entry.get("at") or 0) > SEAT_REQUEST_SECONDS:
             continue
-        # A guest on the stream's controller (player 1) is where the party
-        # stream seat puts them: moving them to the seat they tapped would
-        # take them off the stream's pad and hand them a Quick Play pad again.
-        if PARTY_STREAM_SEAT and int(guest.get("player") or 0) == 1:
+        # A guest on the stream's controller (player 1) is where the stream
+        # seat puts them: moving them to the seat they tapped would take them
+        # off the stream's pad and hand them a Quick Play pad again.
+        stream_seat_offered = PARTY_STREAM_SEAT or str(row.get("mode") or "party") == "solo"
+        if stream_seat_offered and int(guest.get("player") or 0) == 1:
             entry["done"] = True
             continue
         if int(guest.get("player") or 0) != int(entry["seat"]):

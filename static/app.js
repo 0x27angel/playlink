@@ -23,10 +23,10 @@ const ui = {
   inviteCopy: $('invite-copy'),
   inviteOpen: $('invite-open'),
   guestState: $('guest-state'),
-  padWrap: $('pad-wrap'),
-  padLink: $('pad-link'),
-  padCopy: $('pad-copy'),
-  padPending: $('pad-pending'),
+  playWrap: $('play-wrap'),
+  playLink: $('play-link'),
+  playCopy: $('play-copy'),
+  playPending: $('play-pending'),
   releaseBtn: $('release-btn'),
   ownerCard: $('owner-card'),
   busyBtn: $('busy-btn'),
@@ -203,8 +203,8 @@ function render(data) {
   ui.claimActions.hidden = true;
   ui.claimHint.textContent = '';
   ui.inviteWrap.hidden = true;
-  ui.padWrap.hidden = true;
-  ui.padPending.hidden = true;
+  ui.playWrap.hidden = true;
+  ui.playPending.hidden = true;
   ui.guestState.className = 'pill';
   ui.guestState.hidden = true;
 
@@ -230,17 +230,18 @@ function render(data) {
     // Only a solo claim is capped; a party room has no clock to show.
     ui.timer.hidden = !solo || typeof claim.remaining_s !== 'number';
 
-    // A solo session has no guest and no room: one device is the controller.
+    // Solo uses the room invite too: the join page carries the picture on a
+    // WebRTC video track (Player 1), unlike the old pad page's WebSocket frames.
     if (solo) {
-      const link = live ? (claim.pad_url || '') : '';
-      ui.padWrap.hidden = !link;
-      if (link) ui.padLink.href = link;
-      ui.padPending.hidden = !(live && !link);
+      const link = live ? (claim.invite || '') : '';
+      ui.playWrap.hidden = !link;
+      if (link) ui.playLink.href = link;
+      ui.playPending.hidden = !(live && !link);
       ui.inviteWrap.hidden = true;
       ui.guestState.hidden = true;
     } else {
-      ui.padWrap.hidden = true;
-      ui.padPending.hidden = true;
+      ui.playWrap.hidden = true;
+      ui.playPending.hidden = true;
       if (live && claim.invite) {
         if (ui.inviteLink) ui.inviteLink.href = claim.invite;
         if (ui.inviteOpen) ui.inviteOpen.dataset.url = claim.invite;
@@ -663,15 +664,15 @@ async function copyLink(url, btn, label) {
   setTimeout(() => { btn.textContent = was || label; }, 1600);
 }
 
-async function copyPadLink() {
-  await copyLink(current && current.claim && current.claim.pad_url, ui.padCopy, 'Copy link');
+async function copyPlayLink() {
+  await copyLink(current && current.claim && current.claim.invite, ui.playCopy, 'Copy link');
 }
 
 async function copyInviteLink() {
   await copyLink(current && current.claim && current.claim.invite, ui.inviteCopy, 'Copy friend link');
 }
 
-if (ui.padCopy) ui.padCopy.addEventListener('click', copyPadLink);
+if (ui.playCopy) ui.playCopy.addEventListener('click', copyPlayLink);
 if (ui.inviteCopy) ui.inviteCopy.addEventListener('click', copyInviteLink);
 if (ui.inviteOpen) ui.inviteOpen.addEventListener('click', () => {
   const url = ui.inviteOpen.dataset.url;

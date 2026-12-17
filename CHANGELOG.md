@@ -6,6 +6,16 @@ All notable changes to Playlink are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Solo claims now open a Play Together room with the stream seat offered, and
+  the play link is the room invite: the claimant's browser joins as Player 1
+  (the stream's controller) and the picture/sound arrive on the join page's
+  WebRTC video and audio tracks. The old phone-as-controller pad link
+  (`/pad` + WebSocket picture frames, relayed over TCP) was jittery in solo;
+  it is no longer minted (the `/pad` route still serves legacy links). Solo
+  keeps its h264 stream, the claimant's own profile and the CLAIM_SECONDS cap.
+
 ### Added
 
 - `PLAYLINK_PARTY_STREAM_SEAT=1`: a party room offers the stream's controller to
