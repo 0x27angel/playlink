@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
-APP_PORT = 8097
+APP_PORT = 18097  # free test port (8097 belongs to Playhub since 2026-12-17)
 ENGINE = "http://127.0.0.1:19199"
 DB = Path("/tmp/playlink-integration.db")
 

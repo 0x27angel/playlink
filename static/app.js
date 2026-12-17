@@ -4,7 +4,6 @@
 const $ = (id) => document.getElementById(id);
 const ui = {
   userName: $('user-name'),
-  logout: $('logout'),
   dot: $('dot'),
   consoleLabel: $('console-label'),
   statusTitle: $('status-title'),
@@ -45,6 +44,8 @@ const ui = {
   tailnetCheck: $('tailnet-check'),
   tailnetContinue: $('tailnet-continue'),
   error: $('error'),
+  srStatus: $('sr-status'),
+  srAlert: $('sr-alert'),
 };
 
 let current = null;
@@ -82,12 +83,34 @@ async function api(path, options = {}) {
 
 function showError(message) {
   if (!message) {
-    ui.error.hidden = true;
-    ui.error.textContent = '';
+    if (!ui.error.hidden) {
+      ui.error.hidden = true;
+      ui.error.textContent = '';
+    }
+    if (ui.srAlert && ui.srAlert.textContent) ui.srAlert.textContent = '';
+    lastAlert = '';
     return;
   }
-  ui.error.textContent = message;
-  ui.error.hidden = false;
+  if (ui.error.textContent !== message || ui.error.hidden) {
+    ui.error.textContent = message;
+    ui.error.hidden = false;
+  }
+  if (ui.srAlert && message !== lastAlert) {
+    lastAlert = message;
+    ui.srAlert.textContent = message;
+  }
+}
+
+// Screen-reader announcements: a stable region present from load, text injected
+// only when the summary actually changes (the state poll runs every 3 s).
+let lastAnnouncement = '';
+let lastAlert = '';
+
+function announce(message) {
+  const text = String(message || '').replace(/\s+/g, ' ').trim();
+  if (!ui.srStatus || !text || text === lastAnnouncement) return;
+  lastAnnouncement = text;
+  ui.srStatus.textContent = text;
 }
 
 function setDot(state) {
@@ -316,6 +339,18 @@ function render(data) {
 
   renderTailnet();
   if (ui.partyJoinBtn) ui.partyJoinBtn.disabled = tailnetGate();
+
+  // One short spoken summary per state change; the 3 s poll repeats the same
+  // text and announce() ignores unchanged strings.
+  let summary = ui.statusTitle.textContent;
+  if (mine) {
+    summary = ui.sessionTitle.textContent;
+    if (!ui.guestState.hidden) summary += ' — ' + ui.guestState.textContent;
+    if (ui.playPending && !ui.playPending.hidden) summary += ' — getting your PS5 ready';
+  } else if (!claim && !ui.claimActions.hidden) {
+    summary += ' — you can claim it.';
+  }
+  announce(summary);
 }
 
 function tickTimer() {
@@ -392,17 +427,10 @@ async function toggleBusy() {
   }
 }
 
-function logout() {
-  // /logout clears our session and hands off to the IdP's logout, so the
-  // SSO session ends too and the next sign-in asks who you are.
-  window.location.href = '/logout';
-}
-
 ui.claimBtn.addEventListener('click', () => claim('solo'));
 if (ui.partyBtn) ui.partyBtn.addEventListener('click', () => claim('party'));
 ui.releaseBtn.addEventListener('click', release);
 ui.busyBtn.addEventListener('click', toggleBusy);
-ui.logout.addEventListener('click', logout);
 if (ui.tailnetCheck) ui.tailnetCheck.addEventListener('click', () => { checkTailnet(); });
 if (ui.tailnetContinue) ui.tailnetContinue.addEventListener('click', () => {
   if (window.PlaylinkTailnet && window.PlaylinkTailnet.setContinued) window.PlaylinkTailnet.setContinued();
@@ -498,6 +526,12 @@ function renderInstall() {
   }
 }
 
+function setInstallSheet(open) {
+  if (!ui.installSheet) return;
+  ui.installSheet.hidden = !open;
+  if (ui.installHelp) ui.installHelp.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   installPrompt = event;
@@ -510,7 +544,7 @@ window.addEventListener('appinstalled', () => {
 
 if (ui.installBtn) ui.installBtn.addEventListener('click', async () => {
   if (!installPrompt) {
-    if (ui.installSheet) ui.installSheet.hidden = false;
+    setInstallSheet(true);
     return;
   }
   const prompt = installPrompt;
@@ -520,12 +554,12 @@ if (ui.installBtn) ui.installBtn.addEventListener('click', async () => {
     const choice = await prompt.userChoice;
     if (choice && choice.outcome === 'accepted' && ui.installCard) ui.installCard.hidden = true;
   } catch (_) {
-    if (ui.installSheet) ui.installSheet.hidden = false;
+    setInstallSheet(true);
   }
 });
 
 if (ui.installHelp) ui.installHelp.addEventListener('click', () => {
-  if (ui.installSheet) ui.installSheet.hidden = !ui.installSheet.hidden;
+  setInstallSheet(ui.installSheet ? ui.installSheet.hidden : true);
 });
 
 if (ui.installDismiss) ui.installDismiss.addEventListener('click', () => {
@@ -656,10 +690,12 @@ async function copyLink(url, btn, label) {
   try {
     await navigator.clipboard.writeText(url);
     btn.textContent = 'Copied';
+    announce('Link copied');
   } catch (_) {
     // Clipboard needs a secure context and a gesture; the link itself still
     // works, so say what happened instead of failing silently.
     btn.textContent = 'Copy failed';
+    announce('Could not copy the link');
   }
   setTimeout(() => { btn.textContent = was || label; }, 1600);
 }

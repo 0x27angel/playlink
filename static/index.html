@@ -26,11 +26,13 @@
     </a>
     <div class="who">
       <span id="user-name" class="who-name">Player</span>
-      <button id="logout" class="link" type="button">Sign out</button>
+      <a id="logout" class="link" href="/logout">Sign out</a>
     </div>
   </header>
 
   <main class="wrap">
+    <p id="sr-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+    <p id="sr-alert" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></p>
     <!-- Shown while the relay probe is in flight ("Checking Tailscale…") and
          when this device cannot reach the TURN relay (Tailscale off). The claim
          buttons stay behind the gate unless the visitor takes Continue anyway,
@@ -130,7 +132,7 @@
       </div>
       <div class="actions">
         <button id="install-btn" class="primary" type="button" hidden>Install</button>
-        <button id="install-help" class="secondary" type="button">How to install</button>
+        <button id="install-help" class="secondary" type="button" aria-expanded="false" aria-controls="install-sheet">How to install</button>
         <button id="install-dismiss" class="link" type="button">Don't show again</button>
       </div>
       <div id="install-sheet" class="install-sheet" hidden>
