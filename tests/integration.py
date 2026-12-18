@@ -24,7 +24,7 @@ DB = Path("/tmp/playlink-integration.db")
 
 
 class LedgerCapture(BaseHTTPRequestHandler):
-    """Minimal Playlog double: records POST /api/ingest/claim bodies."""
+    """Minimal Playhub double: records POST /api/ingest/claim bodies."""
 
     posts: list = []
 
@@ -114,7 +114,7 @@ def main() -> int:
         "DB_PATH": str(DB),
         "ENGINE_URL": ENGINE,
         "PS5_HOST": "192.0.2.10",
-        "PLAYLOG_URL": f"http://127.0.0.1:{ledger.server_address[1]}",
+        "PLAYHUB_URL": f"http://127.0.0.1:{ledger.server_address[1]}",
         "PLAYLINK_PROFILE_MAP": json.dumps({"alice": "Alice"}),
         "PUBLIC_BASE": f"http://127.0.0.1:{APP_PORT}",
         "HUB_PUBLIC_HOST": f"127.0.0.1:{APP_PORT}",
@@ -324,7 +324,7 @@ def main() -> int:
         wait(lambda: state().get("claim") is None, 25, "party release cleanup")
         print("PASS party release cleanup")
 
-        # The ledger wire: claim open + close reached Playlog, keyed by claim id,
+        # The ledger wire: claim open + close reached Playhub, keyed by claim id,
         # carrying the holder's Pocket ID sub, the party flag and the game title.
         posts = [p for p in LedgerCapture.posts if p.get("claim_id") == party_cid]
         opens = [p for p in posts if "ended_at" not in p]
@@ -334,7 +334,7 @@ def main() -> int:
         assert (opens[0]["party"], opens[0]["mode"]) == (1, "party"), opens[0]
         assert opens[-1].get("title_id") == "PPSA02100", opens
         assert closes[-1]["ended_at"] >= opens[0]["started_at"], closes[-1]
-        print("PASS ledger wire: claim open + close posted to Playlog")
+        print("PASS ledger wire: claim open + close posted to Playhub")
 
         # SOLO claim: same join room as party, with the stream seat offered.
         # The stream runs as the claimant's OWN profile and the joining guest

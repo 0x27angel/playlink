@@ -166,11 +166,11 @@ OWNER_EMAILS = {x.strip().lower() for x in os.environ.get("OWNER_EMAILS", "").sp
 NOTIFYD_URL = os.environ.get("NOTIFYD_URL", "").rstrip("/")
 NOTIFYD_TOKEN = os.environ.get("NOTIFYD_TOKEN", "")
 
-# Playlog / Playhub (the game ledger): when set, claim open/close are posted to
-# {PLAYLOG_URL}/api/ingest/claim so the ledger's session knows who played
+# Playhub / Playhub (the game ledger): when set, claim open/close are posted to
+# {PLAYHUB_URL}/api/ingest/claim so the ledger's session knows who played
 # (Pocket ID sub) and whether it was a party. Empty = wire off.
-PLAYLOG_URL = os.environ.get("PLAYLOG_URL", "").strip().rstrip("/")
-PLAYLOG_INGEST_TOKEN = os.environ.get("PLAYLOG_INGEST_TOKEN", "").strip()
+PLAYHUB_URL = os.environ.get("PLAYHUB_URL", "").strip().rstrip("/")
+PLAYHUB_INGEST_TOKEN = os.environ.get("PLAYHUB_INGEST_TOKEN", "").strip()
 
 DEV_USER = os.environ.get("DEV_USER", "").strip()
 ACCESS_LOG = os.environ.get("ACCESS_LOG") == "1"
@@ -506,12 +506,12 @@ def end_claim(cid: str, reason: str, error: str | None, cleanup_ok: bool) -> Non
     if error:
         set_state("last_error", error)
     add_event(cid, "ended", f"{reason} cleanup_ok={cleanup_ok} {error or ''}".strip())
-    notify_playlog_claim(cid, ended=True)
+    notify_playhub_claim(cid, ended=True)
 
 
-# ── Playlog / Playhub claim wire ────────────────────────────────────────────
+# ── Playhub / Playhub claim wire ────────────────────────────────────────────
 
-def _playlog_claim_payload(row: dict, *, ended: bool = False) -> dict:
+def _playhub_claim_payload(row: dict, *, ended: bool = False) -> dict:
     guests = int(row.get("guest_count") or 0)
     party = bool(int(row.get("party", 1) or 0))
     payload = {
@@ -531,25 +531,25 @@ def _playlog_claim_payload(row: dict, *, ended: bool = False) -> dict:
     return payload
 
 
-def notify_playlog_claim(cid: str, ended: bool = False) -> None:
-    """POST the claim to Playlog's ledger wire (no-op when PLAYLOG_URL unset)."""
-    if not PLAYLOG_URL:
+def notify_playhub_claim(cid: str, ended: bool = False) -> None:
+    """POST the claim to Playhub's ledger wire (no-op when PLAYHUB_URL unset)."""
+    if not PLAYHUB_URL:
         return
     row = get_claim(cid)
     if not row:
         return
-    data = json.dumps(_playlog_claim_payload(row, ended=ended)).encode()
+    data = json.dumps(_playhub_claim_payload(row, ended=ended)).encode()
     headers = {"Content-Type": "application/json"}
-    if PLAYLOG_INGEST_TOKEN:
-        headers["X-Playlog-Token"] = PLAYLOG_INGEST_TOKEN
+    if PLAYHUB_INGEST_TOKEN:
+        headers["X-Playhub-Token"] = PLAYHUB_INGEST_TOKEN
     req = urllib.request.Request(
-        PLAYLOG_URL + "/api/ingest/claim", data=data, method="POST", headers=headers)
+        PLAYHUB_URL + "/api/ingest/claim", data=data, method="POST", headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=4) as res:
             res.read(512)
-        log(f"claim {cid} posted to playlog ({'close' if ended else 'open'})")
+        log(f"claim {cid} posted to playhub ({'close' if ended else 'open'})")
     except Exception as exc:  # noqa: BLE001 — a down ledger never fails a claim
-        log(f"claim {cid} playlog post failed: {type(exc).__name__}: {str(exc)[:200]}")
+        log(f"claim {cid} playhub post failed: {type(exc).__name__}: {str(exc)[:200]}")
 
 
 _title_probe: dict[str, float] = {}
@@ -581,7 +581,7 @@ def _probe_running_title(cid: str) -> None:
     log(f"claim {cid} game title_id={tid}")
     # Tell the ledger now that the title is known: the open post was made
     # before the game launched. Idempotent upsert on claim_id.
-    notify_playlog_claim(cid)
+    notify_playhub_claim(cid)
 
 
 
@@ -1373,7 +1373,7 @@ def start_claim(cid: str) -> None:
         )
         add_event(cid, "live", f"mode={mode} room={room or '-'} invite_at={now()}")
         log(f"claim {cid} live mode={mode} room={room or '-'}")
-        notify_playlog_claim(cid)
+        notify_playhub_claim(cid)
     except ClaimFailure as exc:
         log(f"claim {cid} start failed: {exc}")
         update_claim(cid, error=str(exc)[:1000])

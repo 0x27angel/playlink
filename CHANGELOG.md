@@ -24,11 +24,11 @@ All notable changes to Playlink are documented here. The format follows
   Fixes games that count console users: ProsperoEden saw the stream profile's
   idle pad as PS5 controller 2 and connected only 2 pads for a 2-player game,
   leaving a Quick Play pad unconnected.
-- `PLAYLOG_URL` (game-ledger wire): when set, claim open/close POST to
+- `PLAYHUB_URL` (game-ledger wire): when set, claim open/close POST to
   `<url>/api/ingest/claim` (idempotent by claim id) carrying the holder's
   Pocket ID sub, mode, party flag, guest count and timings; `claims.title_id`
   records the running game sampled from the engine `process/list`. A down
-  ledger never fails a claim; optional `PLAYLOG_INGEST_TOKEN` header.
+  ledger never fails a claim; optional `PLAYHUB_INGEST_TOKEN` header.
 
 ## [0.1.1] — 2026-12-14
 

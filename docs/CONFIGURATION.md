@@ -65,8 +65,8 @@ Empty optional values disable the feature.
 | `PLAYLINK_HOME_IP` | auto | Public egress IP(s) of the deployment (comma list). Visitors from the LAN/tailnet or this address skip the Tailscale-off gate. Empty: auto-detected via Cloudflare trace. |
 | `NOTIFYD_URL` | empty | Optional webhook base URL; failure alerts POST JSON to `<url>/emit` (empty disables). |
 | `NOTIFYD_TOKEN` | empty | Token sent in the `X-Emit-Token` header for that webhook. |
-| `PLAYLOG_URL` | empty | Playlog/Playhub (the game ledger) base URL, e.g. `http://127.0.0.1:8097`. When set, claim open/close (and the first running-game title id) POST to `<url>/api/ingest/claim` so the ledger's session knows who played and in which mode. Empty disables the wire; a down ledger never fails a claim. |
-| `PLAYLOG_INGEST_TOKEN` | empty | Sent as `X-Playlog-Token` when the ledger sets `PLAYLOG_INGEST_TOKEN` on its side. |
+| `PLAYHUB_URL` | empty | Playhub/Playhub (the game ledger) base URL, e.g. `http://127.0.0.1:8097`. When set, claim open/close (and the first running-game title id) POST to `<url>/api/ingest/claim` so the ledger's session knows who played and in which mode. Empty disables the wire; a down ledger never fails a claim. |
+| `PLAYHUB_INGEST_TOKEN` | empty | Sent as `X-Playhub-Token` when the ledger sets `PLAYHUB_INGEST_TOKEN` on its side. |
 
 ## PS5Upload engine notes
 
